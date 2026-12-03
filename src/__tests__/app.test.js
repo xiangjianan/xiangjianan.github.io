@@ -1,45 +1,93 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import App from '../App.vue'
 import { reveal } from '../directives/reveal'
-import { REPOSITORIES, NAV_ITEMS } from '../data/site'
+import { setLocale } from '../data/locale'
+import {
+  APP_STORE_URL,
+  CHAPTERS,
+  EMAIL,
+  PLAYFUL_ARTIFACTS,
+  REPOSITORIES,
+  SCENES,
+} from '../data/site'
+
 const mountApp = () => mount(App, { global: { directives: { reveal } } })
 
-describe('portfolio navigation and discovery', () => {
-  it('has a destination for every navigation item and visible reveal fallback', () => {
-    const wrapper = mountApp()
-    NAV_ITEMS.forEach(item => expect(wrapper.find(`section#${item.id}`).exists()).toBe(true))
-    wrapper.findAll('.reveal').forEach(el => expect(el.classes()).toContain('in'))
+describe('spatial personal site narrative, index drawer, and interactions', () => {
+  beforeEach(() => {
+    setLocale('en')
   })
-  it('shows all repositories in order and filters them by category', async () => {
-    const wrapper = mountApp()
-    expect(wrapper.findAll('.project-name').map(el => el.text())).toEqual(REPOSITORIES.map(p => p.name))
-    expect(REPOSITORIES.slice(0, 9).map(p => p.name)).toEqual(['taptap', 'minidesk-ios', 'daily-games', 'time-traveler', 'fm', 'lks', 'daily-original-games', 'daily-creative-tools', 'ai-daily-news'])
-    expect(REPOSITORIES.map(p => p.name)).not.toEqual(expect.arrayContaining(['minidesk', 'jindou-blog', 'loom']))
-    expect(REPOSITORIES.map(p => p.name)).toContain('daily-digest')
-    expect(wrapper.findAll('.feature h3').map(el => el.text())).toEqual(['minidesk', 'jindou-blog', 'loom'])
-    expect(wrapper.find('.show-all').exists()).toBe(false)
-    const tools = wrapper.findAll('.filters button').find(b => b.text() === 'Tools')
-    await tools.trigger('click')
-    expect(tools.attributes('aria-pressed')).toBe('true')
-    expect(wrapper.findAll('.project-row')).toHaveLength(REPOSITORIES.filter(p => p.category === 'tools').length)
-    await wrapper.find('.filters button').trigger('click')
-    expect(wrapper.findAll('.project-row')).toHaveLength(REPOSITORIES.length)
-    const links = wrapper.findAll('#project-list a').map(a => a.attributes('href'))
-    REPOSITORIES.forEach(p => expect(links).toContain(p.href))
-    expect(new Set(REPOSITORIES.map(p => p.name)).size).toBe(REPOSITORIES.length)
-  })
-  it('labels preview and source actions clearly', async () => {
-    const wrapper = mountApp()
-    const projectWithPreview = wrapper.findAll('.project-row').find(row => row.text().includes('daily-creative-tools'))
-    const traveler = wrapper.findAll('.project-row').find(row => row.text().includes('time-traveler'))
-    const repositoryOnly = wrapper.findAll('.project-row').find(row => row.text().includes('scheduler'))
 
-    expect(projectWithPreview.find('.project-preview').attributes('aria-label')).toBe('Preview daily-creative-tools')
-    expect(projectWithPreview.find('.project-source').attributes('aria-label')).toBe('View daily-creative-tools source code')
-    expect(traveler.find('.project-preview').attributes('href')).toBe('https://traveler.helloxjn.com/')
-    expect(traveler.find('.project-source').attributes('href')).toBe('https://github.com/xiangjianan/time-traveler')
-    expect(repositoryOnly.find('.project-preview').exists()).toBe(false)
-    expect(repositoryOnly.find('.project-source').attributes('aria-label')).toBe('View scheduler source code')
+  it('renders all 5 spatial scene sections and reveals content cleanly', () => {
+    const wrapper = mountApp()
+    SCENES.forEach((scene) => {
+      expect(wrapper.find(`section#${scene.id}`).exists()).toBe(true)
+    })
+    wrapper.findAll('.reveal').forEach((el) => {
+      expect(el.classes()).toContain('in')
+    })
+  })
+
+  it('weaves core creations naturally into chapters with real platform links', () => {
+    const wrapper = mountApp()
+    const names = wrapper.findAll('.placard-name').map((el) => el.text())
+    expect(names).toEqual(CHAPTERS.map((c) => c.artifact.name))
+
+    const links = wrapper.findAll('.placard-link').map((a) => a.attributes('href'))
+    expect(links).toContain('https://minidesk.online')
+    expect(links).toContain(APP_STORE_URL)
+    expect(links).toContain('https://xiangjianan.github.io/loom/')
+    expect(links).toContain('https://github.com/xiangjianan/loom-ios')
+    expect(links).toContain('https://jindou-blog.pages.dev')
+
+    expect(wrapper.findAll('.play-item')).toHaveLength(PLAYFUL_ARTIFACTS.length)
+  })
+
+  it('opens the complete index drawer, filters by category, and closes cleanly', async () => {
+    const wrapper = mountApp()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    await wrapper.find('.nav-index').trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+    expect(wrapper.findAll('.drawer-row')).toHaveLength(REPOSITORIES.length)
+
+    const toolsBtn = wrapper.findAll('.drawer-filters button').find((b) => b.text() === 'Tools')
+    await toolsBtn.trigger('click')
+    expect(toolsBtn.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findAll('.drawer-row')).toHaveLength(
+      REPOSITORIES.filter((r) => r.category === 'tools').length,
+    )
+
+    await wrapper.find('.drawer-close').trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  })
+
+  it('switches language interactively between English and Chinese', async () => {
+    const wrapper = mountApp()
+    expect(wrapper.find('#arrival-title').text()).toContain('Quiet instruments')
+
+    const toggle = wrapper.find('.lang-toggle')
+    expect(toggle.text()).toBe('中文')
+
+    await toggle.trigger('click')
+    expect(document.documentElement.lang).toBe('zh-CN')
+    expect(wrapper.find('#arrival-title').text()).toContain('做安静的器物')
+    expect(toggle.text()).toBe('EN')
+  })
+
+  it('copies email on click with confirmation feedback', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    const wrapper = mountApp()
+    const mailBtn = wrapper.find('.action-mail')
+    await mailBtn.trigger('click')
+
+    expect(writeText).toHaveBeenCalledWith(EMAIL)
+    expect(mailBtn.text()).toContain('Copied')
   })
 })

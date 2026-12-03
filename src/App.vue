@@ -1,26 +1,59 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import GaussianSplatStage from './components/GaussianSplatStage.vue'
 import TopBar from './components/TopBar.vue'
 import HeroSection from './components/HeroSection.vue'
-import WorkSection from './components/WorkSection.vue'
-import ExploreSection from './components/ExploreSection.vue'
+import ChapterStream from './components/ChapterStream.vue'
+import PlaySection from './components/PlaySection.vue'
 import SiteFooter from './components/SiteFooter.vue'
-import { NAV_ITEMS } from './data/site'
+import IndexDrawer from './components/IndexDrawer.vue'
+import { SCENES } from './data/site'
 import { useActiveSection } from './composables/useActiveSection'
 
-const sectionIds = NAV_ITEMS.map((item) => item.id)
+const sectionIds = SCENES.map((s) => s.id)
 const { activeSection, start, stop } = useActiveSection(sectionIds)
+
+const indexOpen = ref(false)
+const pulseCount = ref(0)
+
+const activeSceneIndex = computed(() => {
+  const match = SCENES.find((s) => s.id === activeSection.value)
+  return match ? match.index : 0
+})
+
+function scrollToScene(id) {
+  const el = document.getElementById(id)
+  if (el && typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+function triggerPulse() {
+  pulseCount.value += 1
+}
 
 onMounted(start)
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <TopBar :active="activeSection" />
-  <main id="top">
-    <HeroSection />
-    <WorkSection />
-    <ExploreSection />
-  </main>
-  <SiteFooter />
+  <div class="site-shell" :data-scene="activeSceneIndex">
+    <GaussianSplatStage
+      :active-scene="activeSceneIndex"
+      :pulse-count="pulseCount"
+      @select-scene="scrollToScene"
+    />
+
+    <TopBar @open-index="indexOpen = true" />
+
+    <main id="top" class="narrative">
+      <HeroSection />
+      <ChapterStream @pulse="triggerPulse" />
+      <PlaySection @pulse="triggerPulse" @open-index="indexOpen = true" />
+    </main>
+
+    <SiteFooter />
+
+    <IndexDrawer :open="indexOpen" @close="indexOpen = false" />
+  </div>
 </template>

@@ -1,11 +1,11 @@
 {
   "name": "xiangjianan",
   "short_name": "xiangjianan",
-  "description": "AI-native builder and open-source curator",
+  "description": "Independent builder crafting local-first tools, multi-model AI workspaces, and playful experiments.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
   "icons": [
     {
       "src": "/favicon.svg",

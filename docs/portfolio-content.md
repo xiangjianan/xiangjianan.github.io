@@ -1,26 +1,11 @@
-# Portfolio content
+# Spatial Monograph Content
 
-Reviewed 2026-09-30 against the public GitHub API:
-https://api.github.com/users/xiangjianan/repos?per_page=100&type=owner&sort=updated
+All archive repositories are stored statically in `src/data/repositories.json` with zero runtime GitHub API calls.
 
-All 29 public repositories are included in `src/data/repositories.json`. Private repositories and actual personal usage frequency are not known. The snapshot is static; it does not make GitHub API calls in visitors' browsers. Update the snapshot date when refreshing it.
+## Spatial Chapters & Embedded Creations
 
-Selection combines the original homepage's emphasis, recent pushes, project descriptions and README content. A push date is activity evidence, not proof of substantial development or daily personal usage.
-
-Featured projects (selected by the owner):
-- Mini Desk: local-first workspace; uses the current README URL https://minidesk.online.
-- jindou-blog: AI research and technical writing; uses the owner-specified URL https://aiblog.helloxjn.com/.
-- daily-digest: mobile-friendly summaries of automated task outputs; uses https://xiangjianan.github.io/daily-digest/.
-
-All homepage copy and project descriptions are in English. LKs and AI Daily News remain in the curated project index.
-
-Readme sources:
-- https://github.com/xiangjianan/mini-desk#readme
-- https://github.com/xiangjianan/lks#readme
-- https://github.com/xiangjianan/ai-daily-news#readme
-- https://github.com/xiangjianan/daily-original-games#readme
-- https://github.com/xiangjianan/daily-creative-tools#readme
-- https://github.com/xiangjianan/fm#readme
-- https://github.com/xiangjianan/scheduler#readme
-
-Categories describe purpose rather than implementation language. The index matches the current public repository list: 28 former entries were removed and world-fragments, daily-games, and daily-tools were added. Daily game and utility collections are listed through their current repositories. The default selection is curated in `SELECTED_NAMES` in `src/data/site.js`; filtering exposes every repository in the selected category. Repository-only projects link to source rather than an inferred deployment.
+1. **Field (`#field`)**: Arrival over the live 3D Gaussian Splatting folded light manifold (Solar Amber & Horizon Cobalt).
+2. **Desk (`#desk`)**: Local-first philosophy embedding `minidesk` (`https://minidesk.online`, Apple App Store `minidesk-ios`, source) as the 3DGS cloud forms an architectural workspace + companion iOS slab (Celadon Sage & Warm Brass).
+3. **Loom (`#loom`)**: Multi-model thinking embedding `loom` (`https://xiangjianan.github.io/loom/`, native SwiftUI `loom-ios`, source) as three chromatic braided threads converge at a focal prism (Coral, Indigo & Amber).
+4. **Inquiry (`#inquiry`)**: Daily research & automated agents embedding `jindou-blog`, `world-fragments`, `ai-daily-news`, and `daily-digest` over a topographic contour wave field (Oceanic Teal, Cerulean & Warm Sand).
+5. **Play (`#play`)**: Tactile live artifacts (`finger`, `fm`, `time-traveler`, `taptap`, `daily-tools`, `daily-games`, `lks`) over a kinetic orbital constellation, plus a slide-over `Index (30)` archive drawer with category filters.

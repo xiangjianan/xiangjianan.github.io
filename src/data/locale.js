@@ -1,5 +1,59 @@
-export const isChinese = typeof navigator !== 'undefined' && /^zh(?:-|$)/i.test(navigator.language || '')
-export const t = (en, zh) => isChinese ? zh : en
+import { computed, ref } from 'vue'
+
+const STORAGE_KEY = 'xiangjianan:locale'
+
+function detectInitialLocale() {
+  try {
+    const saved = typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY)
+    if (saved === 'zh' || saved === 'en') return saved
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  if (typeof navigator !== 'undefined' && /^zh(?:-|$)/i.test(navigator.language || '')) {
+    return 'zh'
+  }
+  return 'en'
+}
+
+export const locale = ref(detectInitialLocale())
+export const isChinese = computed(() => locale.value === 'zh')
+
+export function t(en, zh) {
+  return isChinese.value ? zh : en
+}
+
+export function syncDocumentLocale() {
+  if (typeof document === 'undefined') return
+  const zh = isChinese.value
+  document.documentElement.lang = zh ? 'zh-CN' : 'en'
+  document.title = zh
+    ? 'xiangjianan — 独立开发者 · AI 与日常工具'
+    : 'xiangjianan — Independent Builder · AI & Local-First Tools'
+  const metaDesc = document.querySelector('meta[name="description"]')
+  if (metaDesc) {
+    metaDesc.setAttribute(
+      'content',
+      zh
+        ? 'xiangjianan 的个人主页：独立开发者，专注本地优先的日常工具、多模型 AI 工作流，以及跨 Web 与 iOS 的创意实验。'
+        : 'xiangjianan — Independent builder crafting local-first everyday tools, multi-model AI workspaces, and playful experiments across Web and iOS.',
+    )
+  }
+}
+
+export function setLocale(next) {
+  const normalized = next === 'zh' ? 'zh' : 'en'
+  locale.value = normalized
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, normalized)
+  } catch {
+    // Ignore storage access errors
+  }
+  syncDocumentLocale()
+}
+
+export function toggleLocale() {
+  setLocale(isChinese.value ? 'en' : 'zh')
+}
 
 export const descriptions = {
   'xiangjianan': 'GitHub 个人主页。',
@@ -8,8 +62,8 @@ export const descriptions = {
   'daily-digest': '适合手机阅读的每日自动任务成果集。',
   'daily-tools': '每天一个本地使用、无需依赖的单文件小工具。',
   'loom-ios': '适用于 iPhone 和 iPad 的原生多模型 AI 工作空间。',
-  'minidesk-ios': '在 iPhone 上记录提醒与便签，同步到桌面。',
-  'mini-desk': '一个本地优先的空间，放置截图、笔记、提醒和快捷操作。',
+  'minidesk-ios': '在 iPhone 上记录提醒与便签，同步到桌面（已上架 App Store）。',
+  'minidesk': '一个本地优先的空间，放置截图、笔记、提醒和快捷操作。',
   'world-fragments': '每天三条连接日常观察的灵感，由本地智能体生成。',
   'finger': '通过实时手势追踪互动的 WebGL 粒子场。',
   'daily-games': '每天一个 HTML5 小游戏，每次探索一种新玩法。',

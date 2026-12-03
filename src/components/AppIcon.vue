@@ -4,6 +4,7 @@ const GITHUB_PATH = 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.
 const STROKE_PATHS = {
   'arrow-up-right': 'M4 12 12 4M6 4h6v6',
   'arrow-down': 'M8 3v10M3.5 8.5 8 13l4.5-4.5',
+  'check': 'M3.5 8.5 6.5 11.5 12.5 4.5',
 }
 
 defineProps({
@@ -20,6 +21,11 @@ defineProps({
   <svg v-else-if="name === 'mail'" class="icon" :width="size" :height="size" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <rect x="2" y="3.5" width="12" height="9" rx="1" />
     <path d="m2.5 4.5 5.5 4 5.5-4" />
+  </svg>
+
+  <svg v-else-if="name === 'copy'" class="icon" :width="size" :height="size" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="5.5" y="5.5" width="8" height="8" rx="1" />
+    <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
   </svg>
 
   <svg v-else class="icon" :width="size" :height="size" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

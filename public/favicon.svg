@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#141412"/>
-  <text x="32" y="43" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="500" fill="#FFFFFF">x</text>
+  <defs>
+    <radialGradient id="g" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFF6E8" />
+      <stop offset="45%" stop-color="#E8A86C" />
+      <stop offset="85%" stop-color="#4E89D1" />
+      <stop offset="100%" stop-color="#0B0D12" />
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="#0B0D12" />
+  <circle cx="32" cy="32" r="20" fill="url(#g)" opacity="0.95" />
 </svg>

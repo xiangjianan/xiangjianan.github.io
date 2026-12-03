@@ -1,37 +1,14 @@
-**English** | [简体中文](README.zh-CN.md)
-
-<p align="center">
-  <img src="https://img.shields.io/badge/🤖_100%25_AI_Developed-7C3AED?style=for-the-badge" alt="100% AI Developed" />
-  <img src="https://img.shields.io/badge/✨_全程AI生成-00D4AA?style=for-the-badge" alt="全程AI生成" />
-</p>
-
-> **💡 本仓库 100% 由 AI 独立完成开发，从需求分析、代码编写到测试调试，全程由 AI 主导完成，无任何人工编写代码。**
+[English](README.md) | **简体中文**
 
 # xiangjianan.github.io
 
-个人主页 — 白底墨色的 gallery-editorial 极简设计（[线上](https://xiangjianan.github.io/)）。
-设计稿出自 OpenDesign 单文件 artifact，本仓库是它的 Vue 3 工程化实现，视觉/布局/交互 1:1。
+**xiangjianan** 的个人空间主页 — 以实时 WebGL2 **3D 高斯泼溅（3D Gaussian Splatting）**光学场为核心视觉语言，配合随章节流转的矿物光学色彩与编排式叙事（[线上访问](https://xiangjianan.github.io/)）。
 
-## 技术栈
+## 特点
 
-- **Vue 3**（`<script setup>`）+ **Vite 7**
-- 原设计样式表逐字保留（`src/styles/main.css`，design tokens 全在 `:root`）
-- **Vitest** + **@vue/test-utils** 组件测试
-
-## 结构
-
-```
-├── index.html              # 页面外壳（title/meta/favicon）
-├── public/                 # favicon.svg、manifest.json、_redirects 等静态资产
-└── src/
-    ├── App.vue             # 页面布局 + 当前 section 追踪
-    ├── styles/main.css     # 原设计样式，零改动
-    ├── data/site.js        # 全部文案与链接 —— 改内容只动这里
-    ├── directives/reveal.js                # v-reveal 入场动画
-    ├── composables/useActiveSection.js     # 导航 aria-current 联动
-    ├── components/         # TopBar / Hero / SectionHead / FeatureCard / IndexRow …
-    └── __tests__/          # 组件测试
-```
+- **实时 WebGL2 3D 高斯泼溅引擎**（[src/webgl/gaussianSplatEngine.js](src/webgl/gaussianSplatEngine.js)）：各向异性椭圆 3D 高斯、逐帧深度桶排序、物理景深（DoF）与视角相关光学微光，支持鼠标拖拽旋转与 5 种三维空间形态之间的平滑流转（`场域`、`器物`、`对话`、`思考`、`实验`）。
+- **无违和感的有机融入**：摒弃传统的作品展示墙，将 `minidesk`（Web & App Store）、`loom`（Web & 原生 iOS）、`jindou-blog`、`finger`、`fm`、`time-traveler` 等作品作为个人叙事中的真实器物自然嵌入；完整 30 项作品收进顶栏与文末的抽屉式 `目录`。
+- **响应式双语支持**：自动识别语言并支持顶栏一键切换 `EN / 中文`（[src/data/locale.js](src/data/locale.js)）。
 
 ## 本地开发
 
@@ -39,14 +16,9 @@
 npm install
 npm run dev       # http://localhost:5173
 npm run test      # 组件测试
-npm run build     # 生产构建 → dist/
+npm run build     # 生产构建 -> dist/
 npm run preview   # 预览构建产物
 ```
-
-## 部署
-
-push 到 `master` 后由 GitHub Actions（`.github/workflows/deploy.yml`）
-自动 `npm ci && npm run build` 并部署 `dist/` 到 GitHub Pages。
 
 ## License
 

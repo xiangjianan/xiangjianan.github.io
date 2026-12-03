@@ -1,27 +1,40 @@
 <script setup>
 import AppIcon from './AppIcon.vue'
-import { GITHUB_URL, NAV_ITEMS } from '../data/site'
+import { GITHUB_URL, REPOSITORIES } from '../data/site'
+import { isChinese, t, toggleLocale } from '../data/locale'
 
-defineProps({
-  active: { type: String, default: '' },
-})
+const emit = defineEmits(['open-index'])
 </script>
 
 <template>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="#top">xiangjianan</a>
-      <nav class="topnav" aria-label="Sections">
-        <a
-          v-for="item in NAV_ITEMS"
-          :key="item.id"
-          :href="`#${item.id}`"
-          :aria-current="active === item.id ? 'true' : 'false'"
-        >{{ item.label }}</a>
+      <a class="brand" href="#field" aria-label="xiangjianan home">
+        <span class="brand-prism" aria-hidden="true"></span>
+        <span class="brand-name">xiangjianan</span>
+      </a>
+
+      <nav class="topnav" :aria-label="t('Primary', '主导航')">
+        <button
+          type="button"
+          class="nav-index"
+          @click="emit('open-index')"
+        >
+          <span>{{ t('Index', '目录') }}</span>
+          <span class="nav-count">{{ REPOSITORIES.length }}</span>
+        </button>
+
         <a class="gh" :href="GITHUB_URL" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile">
           <AppIcon name="github" :size="15" />
           <span class="gh-label">GitHub</span>
         </a>
+
+        <button
+          type="button"
+          class="lang-toggle"
+          :aria-label="isChinese ? 'Switch to English' : '切换为中文'"
+          @click="toggleLocale"
+        >{{ isChinese ? 'EN' : '中文' }}</button>
       </nav>
     </div>
   </header>
