@@ -27,15 +27,15 @@ export function syncDocumentLocale() {
   const zh = isChinese.value
   document.documentElement.lang = zh ? 'zh-CN' : 'en'
   document.title = zh
-    ? 'xiangjianan — 独立开发者 · AI 与日常工具'
-    : 'xiangjianan — Independent Builder · AI & Local-First Tools'
+    ? 'xiangjianan — 创意、形态与片刻愉悦'
+    : 'xiangjianan — Ideas, Forms & Quiet Delight'
   const metaDesc = document.querySelector('meta[name="description"]')
   if (metaDesc) {
     metaDesc.setAttribute(
       'content',
       zh
-        ? 'xiangjianan 的个人主页：独立开发者，专注本地优先的日常工具、多模型 AI 工作流，以及跨 Web 与 iOS 的创意实验。'
-        : 'xiangjianan — Independent builder crafting local-first everyday tools, multi-model AI workspaces, and playful experiments across Web and iOS.',
+        ? 'xiangjianan 的个人空间：追随创意本身，不受限于网页、应用或 AI——无论是一段交互、一种声音、一幅画还是一件实物，都希望带来真实的愉悦与启发。'
+        : 'xiangjianan — Following creativity beyond any single medium, from software and AI to sound, paintings, and physical form, made for genuine delight and a spark.',
     )
   }
 }

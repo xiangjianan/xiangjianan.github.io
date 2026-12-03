@@ -20,6 +20,7 @@ uniform float uAperture;
 uniform float uTime;
 uniform float uPulse;
 uniform vec2 uOffsetNDC;
+uniform float uDesktop;
 
 out vec2 vLocal;
 out vec3 vColor;
@@ -86,7 +87,12 @@ void main() {
   vec3 prismCool = vec3(-0.04, 0.04, 0.11) * (1.0 - grazing);
 
   vColor = clamp(aColorAlpha.rgb + prismWarm + prismCool + uPulse * 0.08, 0.0, 1.35);
-  vAlpha = aColorAlpha.a * dofAtten * smoothstep(14.8, 5.0, depth);
+
+  // Gently veil splats that drift behind the left reading column on desktop
+  // so foreground text always stays effortless to read with zero hard mask edge
+  float readMask = mix(1.0, mix(0.24, 1.0, smoothstep(-0.78, 0.22, ndcCenter.x)), uDesktop);
+  vColor *= mix(1.0, mix(0.68, 1.0, smoothstep(-0.78, 0.22, ndcCenter.x)), uDesktop);
+  vAlpha = aColorAlpha.a * dofAtten * smoothstep(14.8, 5.0, depth) * readMask;
   vGrazing = grazing;
 }
 `
@@ -589,6 +595,7 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     uTime: gl.getUniformLocation(program, 'uTime'),
     uPulse: gl.getUniformLocation(program, 'uPulse'),
     uOffsetNDC: gl.getUniformLocation(program, 'uOffsetNDC'),
+    uDesktop: gl.getUniformLocation(program, 'uDesktop'),
   }
 
   const curPos = new Float32Array(scenes[0].pos)
@@ -645,7 +652,10 @@ export function createGaussianSplatEngine(canvas, options = {}) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.disable(gl.DEPTH_TEST)
 
-  let targetSceneIndex = 0
+  let targetSceneProgress = 0
+  let currentSceneProgress = 0
+  let targetScrollProgress = 0
+  let scrollProgress = 0
   let yaw = 0.25
   let pitch = 0.18
   let targetYaw = 0.25
@@ -661,6 +671,11 @@ export function createGaussianSplatEngine(canvas, options = {}) {
   const reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+  function smoothstep01(edge0, edge1, x) {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3 - 2 * t)
+  }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -739,26 +754,45 @@ export function createGaussianSplatEngine(canvas, options = {}) {
       targetYaw += dt * 0.078
     }
 
-    const target = scenes[targetSceneIndex]
-    const lerpRate = reducedMotion ? 1.0 : 1 - Math.exp(-dt * 3.0)
+    // Smoothly track continuous scroll-driven formation progress (0 .. scenes.length - 1)
+    const maxIdx = scenes.length - 1
+    const scrollDamp = reducedMotion ? 1.0 : 1 - Math.exp(-dt * 5.2)
+    currentSceneProgress += (targetSceneProgress - currentSceneProgress) * scrollDamp
+    scrollProgress += (targetScrollProgress - scrollProgress) * scrollDamp
+
+    const clampedProg = Math.max(0, Math.min(maxIdx, currentSceneProgress))
+    const idxA = Math.min(maxIdx, Math.floor(clampedProg))
+    const idxB = Math.min(maxIdx, idxA + 1)
+    const blend = idxA === idxB ? 0 : smoothstep01(0.1, 0.9, clampedProg - idxA)
+
+    const sceneA = scenes[idxA]
+    const sceneB = scenes[idxB]
+    const lerpRate = reducedMotion ? 1.0 : 1 - Math.exp(-dt * 6.5)
+
     for (let i = 0; i < curPos.length; i++) {
-      curPos[i] += (target.pos[i] - curPos[i]) * lerpRate
-      curAxis[i] += (target.axis[i] - curAxis[i]) * lerpRate
+      const tp = sceneA.pos[i] + (sceneB.pos[i] - sceneA.pos[i]) * blend
+      const ta = sceneA.axis[i] + (sceneB.axis[i] - sceneA.axis[i]) * blend
+      curPos[i] += (tp - curPos[i]) * lerpRate
+      curAxis[i] += (ta - curAxis[i]) * lerpRate
     }
     for (let i = 0; i < curScale.length; i++) {
-      curScale[i] += (target.scale[i] - curScale[i]) * lerpRate
+      const ts = sceneA.scale[i] + (sceneB.scale[i] - sceneA.scale[i]) * blend
+      curScale[i] += (ts - curScale[i]) * lerpRate
     }
     for (let i = 0; i < curColor.length; i++) {
-      curColor[i] += (target.color[i] - curColor[i]) * lerpRate
+      const tc = sceneA.color[i] + (sceneB.color[i] - sceneA.color[i]) * blend
+      curColor[i] += (tc - curColor[i]) * lerpRate
     }
 
     pulse *= Math.exp(-dt * 3.4)
 
     const camDamp = 1 - Math.exp(-dt * 4.5)
-    yaw += (targetYaw + pointerX * 0.28 - yaw) * camDamp
-    pitch += (Math.max(-0.82, Math.min(0.82, targetPitch + pointerY * 0.18)) - pitch) * camDamp
+    const scrollYaw = scrollProgress * 1.15
+    const scrollPitch = Math.sin(scrollProgress * Math.PI * 2.0) * 0.14
+    yaw += (targetYaw + scrollYaw + pointerX * 0.28 - yaw) * camDamp
+    pitch += (Math.max(-0.82, Math.min(0.82, targetPitch + scrollPitch + pointerY * 0.18)) - pitch) * camDamp
 
-    const radius = 5.35
+    const radius = 5.35 - Math.sin(scrollProgress * Math.PI) * 0.28
     const eye = [
       Math.cos(pitch) * Math.sin(yaw) * radius,
       Math.sin(pitch) * radius,
@@ -786,9 +820,10 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     gl.uniform1f(locs.uPulse, pulse)
 
     const desktop = canvas.clientWidth >= 920
-    const offsetX = desktop ? (targetSceneIndex === 0 ? 0.28 : 0.34) : 0.0
-    const offsetY = desktop ? 0.02 : 0.18
+    const offsetX = desktop ? (0.35 + Math.min(1, clampedProg) * 0.04) : 0.0
+    const offsetY = desktop ? 0.02 : 0.22
     gl.uniform2f(locs.uOffsetNDC, offsetX, offsetY)
+    gl.uniform1f(locs.uDesktop, desktop ? 1.0 : 0.0)
 
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
     gl.bindVertexArray(null)
@@ -810,11 +845,22 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     resize,
     setScene(index) {
       const clamped = Math.max(0, Math.min(scenes.length - 1, index))
-      if (clamped !== targetSceneIndex) {
-        targetSceneIndex = clamped
-        pulse = 0.72
+      if (Math.abs(clamped - targetSceneProgress) > 0.01) {
+        targetSceneProgress = clamped
+        pulse = Math.max(pulse, 0.65)
         if (reducedMotion) step(performance.now())
       }
+    },
+    setScroll(sceneProg, scrollProg) {
+      const nextScene = Math.max(0, Math.min(scenes.length - 1, Number(sceneProg) || 0))
+      const nextScroll = Math.max(0, Math.min(1, Number(scrollProg) || 0))
+      const delta = Math.abs(nextScene - targetSceneProgress)
+      targetSceneProgress = nextScene
+      targetScrollProgress = nextScroll
+      if (delta > 0.08) {
+        pulse = Math.max(pulse, Math.min(0.55, delta * 0.4))
+      }
+      if (reducedMotion) step(performance.now())
     },
     setPointer(nx, ny) {
       pointerX = nx

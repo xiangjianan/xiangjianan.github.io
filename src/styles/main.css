@@ -2,6 +2,24 @@
    xiangjianan — Spatial 3D Gaussian Splatting Editorial Atelier
    Obsidian optical ground · Scene-reactive mineral color palette
    ============================================================ */
+@property --aura-a {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(232, 152, 86, 0.17);
+}
+
+@property --aura-b {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(78, 137, 209, 0.18);
+}
+
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #F0B77D;
+}
+
 :root {
   /* Deep warm obsidian ground & luminous alabaster ink */
   --ground: #0B0D12;
@@ -9,15 +27,16 @@
   --surface-subtle: rgba(244, 240, 234, 0.04);
   --surface-hover: rgba(244, 240, 234, 0.075);
 
-  --ink: #F4F0EA;
-  --ink-soft: #BEB9B0;
-  --muted: #848079;
-  --hairline: rgba(244, 240, 234, 0.14);
-  --hairline-soft: rgba(244, 240, 234, 0.08);
+  --ink: #F7F4EE;
+  --ink-soft: #DCD7CE;
+  --muted: #A9A49B;
+  --hairline: rgba(247, 244, 238, 0.16);
+  --hairline-soft: rgba(247, 244, 238, 0.1);
+  --text-halo: 0 1px 18px rgba(11, 13, 18, 0.82), 0 1px 3px rgba(11, 13, 18, 0.92);
 
   /* Default scene 0 optical palette (Solar Amber + Horizon Cobalt) */
-  --accent: #E8A86C;
-  --accent-soft: rgba(232, 168, 108, 0.16);
+  --accent: #F0B77D;
+  --accent-soft: rgba(240, 183, 125, 0.18);
   --aura-a: rgba(232, 152, 86, 0.16);
   --aura-b: rgba(78, 137, 209, 0.17);
 
@@ -44,38 +63,38 @@
   --t-enter: 620ms;
 }
 
-/* Scene-reactive chromatic harmonies */
+/* Scene-reactive chromatic harmonies (tuned for high contrast on dark obsidian) */
 .site-shell[data-scene="0"] {
-  --accent: #E8A86C;
-  --accent-soft: rgba(232, 168, 108, 0.15);
+  --accent: #F0B77D;
+  --accent-soft: rgba(240, 183, 125, 0.17);
   --aura-a: rgba(232, 152, 86, 0.17);
   --aura-b: rgba(78, 137, 209, 0.18);
 }
 
 .site-shell[data-scene="1"] {
-  --accent: #7FB89D;
-  --accent-soft: rgba(127, 184, 157, 0.16);
+  --accent: #91CBB0;
+  --accent-soft: rgba(145, 203, 176, 0.17);
   --aura-a: rgba(127, 184, 157, 0.16);
   --aura-b: rgba(217, 160, 91, 0.15);
 }
 
 .site-shell[data-scene="2"] {
-  --accent: #E87D66;
-  --accent-soft: rgba(232, 125, 102, 0.16);
+  --accent: #F2937D;
+  --accent-soft: rgba(242, 147, 125, 0.17);
   --aura-a: rgba(232, 125, 102, 0.16);
   --aura-b: rgba(99, 140, 224, 0.18);
 }
 
 .site-shell[data-scene="3"] {
-  --accent: #6BBAD9;
-  --accent-soft: rgba(107, 186, 217, 0.16);
+  --accent: #82CBE6;
+  --accent-soft: rgba(130, 203, 230, 0.17);
   --aura-a: rgba(78, 174, 178, 0.16);
   --aura-b: rgba(228, 192, 133, 0.14);
 }
 
 .site-shell[data-scene="4"] {
-  --accent: #EC985A;
-  --accent-soft: rgba(236, 152, 90, 0.16);
+  --accent: #F4A970;
+  --accent-soft: rgba(244, 169, 112, 0.17);
   --aura-a: rgba(236, 148, 87, 0.16);
   --aura-b: rgba(212, 122, 158, 0.16);
 }
@@ -133,6 +152,7 @@ button {
 .site-shell {
   position: relative;
   min-height: 100vh;
+  transition: --accent 700ms var(--ease-out), --aura-a 950ms var(--ease-out), --aura-b 950ms var(--ease-out);
 }
 
 .container {
@@ -178,7 +198,7 @@ button {
     radial-gradient(52% 52% at 72% 46%, var(--aura-a), transparent 70%),
     radial-gradient(46% 48% at 54% 78%, var(--aura-b), transparent 72%);
   filter: blur(28px);
-  transition: background 1100ms var(--ease-out);
+  transition: --aura-a 950ms var(--ease-out), --aura-b 950ms var(--ease-out);
 }
 
 .stage-canvas {
@@ -189,19 +209,21 @@ button {
   display: block;
 }
 
-/* Soft editorial left-margin vignette ensures AAA legibility over 3D splats */
+/* Wide, smoothly feathered reading scrim shields left prose and subtly frames the right rail */
 .stage-vignette {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(
       90deg,
-      rgba(11, 13, 18, 0.84) 0%,
-      rgba(11, 13, 18, 0.62) 34%,
-      rgba(11, 13, 18, 0.14) 64%,
-      rgba(11, 13, 18, 0.22) 100%
+      rgba(11, 13, 18, 0.92) 0%,
+      rgba(11, 13, 18, 0.84) 30%,
+      rgba(11, 13, 18, 0.64) 47%,
+      rgba(11, 13, 18, 0.14) 68%,
+      rgba(11, 13, 18, 0.16) 86%,
+      rgba(11, 13, 18, 0.42) 100%
     ),
-    radial-gradient(ellipse at 50% 0%, rgba(11, 13, 18, 0.45), transparent 55%);
+    radial-gradient(ellipse at 50% 0%, rgba(11, 13, 18, 0.56), transparent 52%);
 }
 
 /* Tactile photographic grain eliminates digital gradient banding */
@@ -216,14 +238,20 @@ button {
 /* ---------- quiet exhibition scene rail ---------- */
 .scene-rail {
   position: fixed;
-  right: clamp(18px, 3vw, 34px);
+  right: clamp(16px, 2.6vw, 32px);
   top: 50%;
   transform: translateY(-50%);
   z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 18px;
+  padding: 14px 14px 14px 16px;
+  background: rgba(11, 13, 18, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(247, 244, 238, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
 }
 
 .scene-rail ol {
@@ -233,7 +261,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
 }
 
 .rail-dot {
@@ -243,7 +271,7 @@ button {
   background: transparent;
   border: 0;
   padding: 4px 0;
-  color: var(--muted);
+  color: var(--ink-soft);
   transition: color var(--t-fast) var(--ease-out);
 }
 
@@ -254,10 +282,12 @@ button {
 
 .rail-label {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
+  font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.55;
+  color: var(--ink-soft);
+  opacity: 0.86;
   transition: opacity var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 
@@ -271,27 +301,21 @@ button {
 }
 
 .rail-pip {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--hairline);
+  background: rgba(247, 244, 238, 0.34);
   transition: transform var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+
+.rail-dot:hover .rail-pip {
+  background: rgba(247, 244, 238, 0.72);
 }
 
 .rail-dot[aria-current="step"] .rail-pip {
   background: var(--accent);
   transform: scale(1.35);
   box-shadow: 0 0 12px var(--accent);
-}
-
-.rail-telemetry {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  opacity: 0.65;
-  padding-top: 8px;
-  border-top: 1px solid var(--hairline-soft);
 }
 
 /* ---------- top bar ---------- */
@@ -402,6 +426,17 @@ button {
 .colophon {
   position: relative;
   z-index: 10;
+}
+
+.narrative,
+.topbar,
+.scene-rail {
+  text-shadow: var(--text-halo);
+}
+
+.action-enter,
+.colophon-copy {
+  text-shadow: none;
 }
 
 /* ---------- arrival (Act I) ---------- */
@@ -562,11 +597,19 @@ button {
   color: var(--ink-soft);
 }
 
-/* Embedded artifact placard — museum marginalia, not a portfolio box */
+/* Embedded artifact placard — museum marginalia with whisper-soft feathered backing */
 .artifact-placard {
   margin-top: 32px;
-  padding: 20px 0 20px 22px;
+  padding: 20px 24px 20px 22px;
   border-left: 1.5px solid var(--accent);
+  background: linear-gradient(
+    90deg,
+    rgba(11, 13, 18, 0.54) 0%,
+    rgba(11, 13, 18, 0.28) 78%,
+    rgba(11, 13, 18, 0) 100%
+  );
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   transition: border-color 650ms var(--ease-out);
 }
 
@@ -643,8 +686,14 @@ button {
 .play-stream {
   list-style: none;
   margin: 30px 0 0;
-  padding: 0;
+  padding: 0 12px 0 0;
   border-top: 1px solid var(--hairline-soft);
+  background: linear-gradient(
+    90deg,
+    rgba(11, 13, 18, 0.42) 0%,
+    rgba(11, 13, 18, 0.22) 82%,
+    rgba(11, 13, 18, 0) 100%
+  );
 }
 
 .play-item {
@@ -1036,9 +1085,9 @@ button {
   .stage-vignette {
     background: linear-gradient(
       180deg,
-      rgba(11, 13, 18, 0.28) 0%,
-      rgba(11, 13, 18, 0.72) 48%,
-      rgba(11, 13, 18, 0.88) 100%
+      rgba(11, 13, 18, 0.42) 0%,
+      rgba(11, 13, 18, 0.82) 38%,
+      rgba(11, 13, 18, 0.92) 100%
     );
   }
 

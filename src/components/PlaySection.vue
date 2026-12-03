@@ -12,15 +12,15 @@ const emit = defineEmits(['pulse', 'open-index'])
       <div class="chapter-col" v-reveal>
         <div class="chapter-meta">
           <span class="chapter-roman">IV</span>
-          <span class="eyebrow">{{ t('EXPERIMENTS · WEBGL, AUDIO & PLAY', '实验 · WEBGL、电台与互动小品') }}</span>
+          <span class="eyebrow">{{ t('PLAY & SPONTANEOUS EXPERIMENTS', '玩心与即兴实验') }}</span>
         </div>
 
-        <h2 id="play-title">{{ t('Things made simply to see what happens.', '有些东西，纯粹是为了看看会发生什么。') }}</h2>
+        <h2 id="play-title">{{ t('Made for a small smile and a shift in perspective.', '只为一点会心的愉悦与惊奇。') }}</h2>
         <p class="chapter-lead">
           {{
             t(
-              'A hand-tracking WebGL particle field, a PWA tuning into radio stations across China, an LLM adventure through history, and daily single-file tools and games. Every piece is live and ready to touch.',
-              '跟着实时手势流动的 WebGL 粒子场、收听中国各地广播的山河电台、穿越历史的 AI 文字冒险，还有每天一个单文件小工具与原创小游戏——点开即可直接把玩。',
+              'Some ideas exist purely to lift the mood or invite a fresh angle — a particle field that moves with your hand, radio waves from distant cities, a story across history, or tiny single-file toys. Today they live in a browser; tomorrow, perhaps on canvas or in physical form.',
+              '有些想法并不为效率而生，只为带来一点会心的愉悦或新的看待角度——跟着手势流淌的 WebGL 粒子场、听见远方声音的山河电台、穿越历史的文字冒险，或随手写就的小玩具。今天它们栖身于屏幕里，未来也许会落到画布或一件实物之上。',
             )
           }}
         </p>

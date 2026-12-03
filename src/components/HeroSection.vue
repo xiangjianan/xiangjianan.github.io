@@ -12,20 +12,20 @@ const { copied, copyEmail } = useCopyEmail()
     <div class="container arrival-inner">
       <div class="arrival-body">
         <p class="eyebrow" v-reveal>
-          {{ t('XIANGJIANAN · INDEPENDENT BUILDER', 'XIANGJIANAN · 独立开发者 & AI 探索者') }}
+          {{ t('XIANGJIANAN · IDEAS & FORM', 'XIANGJIANAN · 创意与形态') }}
         </p>
 
         <h1 id="arrival-title" v-reveal="70">
-          {{ t('Quiet instruments,', '做安静的器物，') }}
+          {{ t('Ideas before mediums,', '先有念头，再找形态，') }}
           <br>
-          <em>{{ t('shaped by curiosity & AI.', '也用 AI 探索好奇的边界。') }}</em>
+          <em>{{ t('made for quiet delight and a spark.', '为片刻的愉悦与启发而作。') }}</em>
         </h1>
 
         <p class="arrival-prose" v-reveal="140">
           {{
             t(
-              'I’m xiangjianan. I craft local-first tools, multi-model AI workspaces, and small interactive experiments across Web and iOS — built to be lived with quietly, not just put on display.',
-              '我是 xiangjianan。在 Web 与 iOS 上制作本地优先的日常工具、多模型 AI 对话空间，以及出于好奇生长出来的小实验——希望它们是被真正使用和陪伴的器物，而不只是展示柜里的样本。',
+              'I’m xiangjianan. Web pages, apps, and AI are only mediums I happen to pass through. What draws me is creativity itself — whether it becomes an interface, a sound, a painting, or a physical object, I hope it brings genuine delight, lifts a moment, and leaves a spark behind.',
+              '我是 xiangjianan。网页、应用与 AI 只是沿途经过的媒介，而非终点。我真正着迷的是创意本身——它今天是一段交互或一种声音，明天也许是一幅画、一件实物；无论何种形态，都希望它能带来真实的愉悦，让人停顿片刻，有所启发。',
             )
           }}
         </p>
@@ -49,7 +49,7 @@ const { copied, copyEmail } = useCopyEmail()
       </div>
 
       <p class="arrival-hint" v-reveal="260">
-        {{ t('Drag anywhere to orbit the 3D Gaussian field · Scroll to shift formations', '拖拽空白处旋转 3D 高斯场 · 滚动页面感受形态流转') }}
+        {{ t('Drag anywhere to orbit the 3D Gaussian field · Scroll to wander', '拖拽空白处旋转 3D 高斯场 · 滚动页面感受形态流转') }}
       </p>
     </div>
   </section>

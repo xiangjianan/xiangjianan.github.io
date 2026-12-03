@@ -12,7 +12,8 @@ import {
   SCENES,
 } from '../data/site'
 
-const mountApp = () => mount(App, { global: { directives: { reveal } } })
+const mountApp = (options = {}) =>
+  mount(App, { ...options, global: { directives: { reveal } } })
 
 describe('spatial personal site narrative, index drawer, and interactions', () => {
   beforeEach(() => {
@@ -65,14 +66,14 @@ describe('spatial personal site narrative, index drawer, and interactions', () =
 
   it('switches language interactively between English and Chinese', async () => {
     const wrapper = mountApp()
-    expect(wrapper.find('#arrival-title').text()).toContain('Quiet instruments')
+    expect(wrapper.find('#arrival-title').text()).toContain('Ideas before mediums')
 
     const toggle = wrapper.find('.lang-toggle')
     expect(toggle.text()).toBe('中文')
 
     await toggle.trigger('click')
     expect(document.documentElement.lang).toBe('zh-CN')
-    expect(wrapper.find('#arrival-title').text()).toContain('做安静的器物')
+    expect(wrapper.find('#arrival-title').text()).toContain('先有念头，再找形态')
     expect(toggle.text()).toBe('EN')
   })
 
@@ -89,5 +90,35 @@ describe('spatial personal site narrative, index drawer, and interactions', () =
 
     expect(writeText).toHaveBeenCalledWith(EMAIL)
     expect(mailBtn.text()).toContain('Copied')
+  })
+
+  it('updates active scene and continuous scroll progress as the page scrolls', async () => {
+    const wrapper = mountApp({ attachTo: document.body })
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true })
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 4500, configurable: true })
+
+    // Mock stacked section rects (each 900px tall) and simulate scrolling to Chapter II (loom, index 2)
+    const scrollOffset = 1800
+    Object.defineProperty(window, 'scrollY', { value: scrollOffset, configurable: true })
+    SCENES.forEach((scene, idx) => {
+      const el = document.getElementById(scene.id)
+      el.getBoundingClientRect = () => ({
+        top: idx * 900 - scrollOffset,
+        bottom: (idx + 1) * 900 - scrollOffset,
+        height: 900,
+        width: 1200,
+        left: 0,
+        right: 1200,
+      })
+    })
+
+    window.dispatchEvent(new Event('scroll'))
+    await new Promise((r) => setTimeout(r, 25))
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.site-shell').attributes('data-scene')).toBe('2')
+    expect(wrapper.findAll('.rail-dot')[2].attributes('aria-current')).toBe('step')
+
+    wrapper.unmount()
   })
 })

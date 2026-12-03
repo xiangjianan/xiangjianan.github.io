@@ -13,12 +13,12 @@ const { copied, copyEmail } = useCopyEmail()
     <div class="container">
       <div class="colophon-grid" v-reveal>
         <div class="colophon-say">
-          <span class="eyebrow">{{ t('COLOPHON · SAY HELLO', '尾声 · 保持联系') }}</span>
+          <span class="eyebrow">{{ t('COLOPHON · SAY HELLO', '尾声 · 交换灵感') }}</span>
           <p class="colophon-line">
             {{
               t(
-                'Always glad to talk about AI interfaces, local-first software, spatial computing, or anything curious you’re building.',
-                '欢迎随时聊聊 AI 交互、本地优先软件、空间图形，或任何你正在折腾的有趣想法。',
+                'Whether it’s a creative experiment, AI, sound, writing, or a physical object waiting to be made — always glad to exchange a spark.',
+                '无论是创意实验、AI、声音、文字，还是某件想做出来的实物——欢迎随时来信，交换一点灵感。',
               )
             }}
           </p>

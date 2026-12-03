@@ -11,7 +11,14 @@ import { SCENES } from './data/site'
 import { useActiveSection } from './composables/useActiveSection'
 
 const sectionIds = SCENES.map((s) => s.id)
-const { activeSection, start, stop } = useActiveSection(sectionIds)
+const {
+  activeSection,
+  sceneProgress,
+  scrollProgress,
+  setActive,
+  start,
+  stop,
+} = useActiveSection(sectionIds)
 
 const indexOpen = ref(false)
 const pulseCount = ref(0)
@@ -22,6 +29,7 @@ const activeSceneIndex = computed(() => {
 })
 
 function scrollToScene(id) {
+  setActive(id)
   const el = document.getElementById(id)
   if (el && typeof el.scrollIntoView === 'function') {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -40,6 +48,8 @@ onBeforeUnmount(stop)
   <div class="site-shell" :data-scene="activeSceneIndex">
     <GaussianSplatStage
       :active-scene="activeSceneIndex"
+      :scene-progress="sceneProgress"
+      :scroll-progress="scrollProgress"
       :pulse-count="pulseCount"
       @select-scene="scrollToScene"
     />

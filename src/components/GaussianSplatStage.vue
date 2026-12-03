@@ -6,13 +6,14 @@ import { t } from '../data/locale'
 
 const props = defineProps({
   activeScene: { type: Number, default: 0 },
+  sceneProgress: { type: Number, default: 0 },
+  scrollProgress: { type: Number, default: 0 },
   pulseCount: { type: Number, default: 0 },
 })
 
 const emit = defineEmits(['select-scene'])
 
 const canvasRef = ref(null)
-const splatCount = ref(3400)
 const isDragging = ref(false)
 let engine = null
 let lastPointer = null
@@ -52,9 +53,16 @@ function onResize() {
 }
 
 watch(
+  [() => props.sceneProgress, () => props.scrollProgress],
+  ([nextScene, nextScroll]) => {
+    engine?.setScroll(nextScene, nextScroll)
+  },
+)
+
+watch(
   () => props.activeScene,
-  (next) => {
-    engine?.setScene(next)
+  () => {
+    engine?.triggerPulse(0.65)
   },
 )
 
@@ -71,8 +79,7 @@ onMounted(() => {
     try {
       engine = createGaussianSplatEngine(canvasRef.value)
       if (engine) {
-        splatCount.value = engine.count
-        engine.setScene(props.activeScene)
+        engine.setScroll(props.sceneProgress, props.scrollProgress)
       }
     } catch {
       engine = null
@@ -119,8 +126,5 @@ onBeforeUnmount(() => {
         </button>
       </li>
     </ol>
-    <span class="rail-telemetry">
-      {{ splatCount.toLocaleString() }} GS
-    </span>
   </aside>
 </template>
