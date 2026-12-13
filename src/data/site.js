@@ -76,6 +76,15 @@ export const CHAPTERS = [
 
 export const PLAYFUL_ARTIFACTS = [
   {
+    name: 'taptap',
+    mediumEn: 'Puzzle',
+    mediumZh: '益智小品',
+    lineEn: 'A tactile puzzle about spotting numbers hidden in irregular shapes.',
+    lineZh: '在不规则的图形里找出藏起来的数字。',
+    href: 'https://xiangjianan.github.io/taptap/',
+    repoUrl: `${GITHUB_URL}/taptap`,
+  },
+  {
     name: 'finger',
     mediumEn: 'WebGL',
     mediumZh: 'WebGL 手势粒子',
@@ -101,15 +110,6 @@ export const PLAYFUL_ARTIFACTS = [
     lineZh: '回到历史现场，决定故事的下一步。',
     href: 'https://traveler.helloxjn.com/',
     repoUrl: `${GITHUB_URL}/time-traveler`,
-  },
-  {
-    name: 'taptap',
-    mediumEn: 'Puzzle',
-    mediumZh: '益智小品',
-    lineEn: 'A tactile puzzle about spotting numbers hidden in irregular shapes.',
-    lineZh: '在不规则的图形里找出藏起来的数字。',
-    href: 'https://taptap.helloxjn.com',
-    repoUrl: `${GITHUB_URL}/taptap`,
   },
   {
     name: 'daily-tools',
