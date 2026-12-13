@@ -72,6 +72,22 @@ describe('interactive background', () => {
     expect(engine.orbitBy).toHaveBeenCalledTimes(1)
   })
 
+  it('leaves touch scrolling to the browser and only rotates on horizontal drags', async () => {
+    stage = mount(GaussianSplatStage)
+    const canvas = stage.get('canvas')
+    canvas.element.setPointerCapture = vi.fn()
+    const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, clientX: 50, clientY: 90 }
+    await canvas.trigger('pointerdown', touch)
+    await canvas.trigger('pointermove', { ...touch, clientX: 52, clientY: 89 })
+    await canvas.trigger('pointermove', { ...touch, clientX: 54, clientY: 74 })
+    await canvas.trigger('pointermove', { ...touch, clientX: 80, clientY: 70 })
+    expect(engine.orbitBy).not.toHaveBeenCalled()
+
+    await canvas.trigger('pointerdown', touch)
+    await canvas.trigger('pointermove', { ...touch, clientX: 65, clientY: 94 })
+    expect(engine.orbitBy).toHaveBeenCalledWith(15, 0)
+  })
+
   it('disposes lost contexts and restores the current scene before re-enabling controls', async () => {
     stage = mount(GaussianSplatStage)
     const canvas = stage.get('canvas')

@@ -547,13 +547,13 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     }
     gl.viewport(0, 0, width, height)
     desktop = canvas.clientWidth >= 800
-    // Fit the entire sculpture to its allotted column, even on tall screens.
+    // On phones let the sculpture extend behind the headline and off the edge.
     const diameter = desktop
       ? Math.min(width * 0.455, height * 0.72, 770 * dpr)
-      : Math.min(width * 0.84, height * 0.94)
+      : Math.min(width * 1.16, height * 0.84)
     const fov = 2 * Math.atan((height * 2.24) / (diameter * 5.35))
     projMat = perspective(fov, width / height, 0.2, 40.0)
-    offsetX = desktop ? Math.min(0.41, 614 * dpr / width) : 0
+    offsetX = desktop ? Math.min(0.41, 614 * dpr / width) : 0.14
     if (paused) step(performance.now())
   }
 
@@ -630,7 +630,8 @@ export function createGaussianSplatEngine(canvas, options = {}) {
 
     // Smoothly track continuous scroll-driven formation progress (0 .. scenes.length - 1)
     const maxIdx = scenes.length - 1
-    const scrollDamp = paused || !desktop ? 1.0 : 1 - Math.exp(-dt * 6.5)
+    // A shorter response time on touch screens keeps the shape close to the finger.
+    const scrollDamp = paused ? 1 : 1 - Math.exp(-dt * (desktop ? 6.5 : 10))
     currentSceneProgress += (targetSceneProgress - currentSceneProgress) * scrollDamp
     scrollProgress += (targetScrollProgress - scrollProgress) * scrollDamp
 
@@ -685,7 +686,7 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     gl.uniform1f(locs.uTime, elapsed)
     gl.uniform1f(locs.uPulse, pulse)
 
-    const offsetY = desktop ? 0.068 : 0
+    const offsetY = desktop ? 0.068 : 0.14
     gl.uniform2f(locs.uOffsetNDC, offsetX, offsetY)
     gl.uniform1f(locs.uDesktop, desktop ? 1.0 : 0.0)
 

@@ -175,7 +175,7 @@ a, button {
   background: currentColor;
 }
 
-/* Keep the sculpture and the text in separate reading areas. */
+/* Full-screen artwork. On wide screens, fade it out behind the left column. */
 .stage {
   position: fixed;
   inset: 0;
@@ -205,7 +205,7 @@ a, button {
 }
 
 .stage-controls {
-  position: absolute;
+  position: fixed;
   bottom: calc(var(--rail-h) + 1.3svh);
   left: var(--art-center);
   transform: translateX(-50%);
@@ -549,8 +549,8 @@ a, button {
     --gutter: clamp(20px, 6vw, 44px);
     --text-hero: clamp(2.75rem, min(13.5vw, 7.5svh), 4.5rem);
     --text-chapter: clamp(2.75rem, 12vw, 4.5rem);
-    --art-center: 50%;
-    --art-height: min(36svh, 85vw, 380px);
+    --ink-soft: #e2e3e8;
+    --muted: #c5c8d1;
   }
 
   .brand { font-size: 1rem; gap: 8px; }
@@ -560,30 +560,37 @@ a, button {
   .lang-toggle::before, .gh-label { display: none; }
   .nav-count { font-size: 0.6875rem; }
 
+  /* The same full-screen canvas runs behind every chapter. Let the light
+     spill past the heading while keeping the lower reading area quieter. */
   .stage {
-    position: absolute;
-    top: var(--stage-top, 0);
-    bottom: auto;
-    height: calc(var(--bar-h) + var(--art-height));
     background:
-      radial-gradient(ellipse 52% 44% at 46% 46%, var(--aura-a), transparent),
-      radial-gradient(ellipse 48% 34% at 58% 66%, var(--aura-b), transparent);
+      radial-gradient(ellipse 78% 54% at 80% 27%, var(--aura-a), transparent),
+      radial-gradient(ellipse 98% 61% at 74% 63%, var(--aura-b), transparent),
+      var(--ground);
   }
-
   .stage-canvas {
-    margin-top: calc(var(--bar-h) - 12px);
-    height: var(--art-height);
-    mask-image: linear-gradient(transparent, black 14%, black 88%, transparent);
+    mask-image: linear-gradient(205deg, #000 20%, #000c 36%, #0007 56%, #0003 80%);
   }
+  .has-stage .topnav { padding-right: 38px; }
   .stage-controls {
-    top: calc(var(--bar-h) + var(--art-height) - 52px);
+    z-index: 4;
+    top: 0;
     right: var(--gutter);
+    height: var(--bar-h);
     left: auto;
     bottom: auto;
     transform: none;
   }
   .drag-hint { display: none; }
 
+  .scene-rail::before {
+    content: '';
+    position: absolute;
+    inset: -16px 0 100%;
+    background: linear-gradient(transparent, var(--ground));
+    pointer-events: none;
+  }
+  .scene-rail { background: var(--ground); }
   .scene-rail ol {
     padding-top: 5px;
     grid-template-columns: 1fr 1.4fr 1fr 1fr 1fr;
@@ -595,19 +602,25 @@ a, button {
   .rail-dot { gap: 4px; justify-content: center; padding: 6px 0 0; font-size: 0.8125rem; }
   .rail-number { display: none; }
 
-  .narrative {
-    --space: 24px;
+  .has-stage :is(.arrival, .chapter) {
+    padding-block: calc(var(--bar-h) + 20svh) calc(var(--rail-h) + 4svh);
   }
-  .has-stage .narrative { --space: var(--art-height); }
-  .arrival, .chapter {
-    min-height: 0;
-    padding-block: calc(var(--bar-h) + var(--space)) 0;
-  }
-  .arrival .container, .chapter .container {
+  .has-stage :is(.arrival-body, .chapter-col) {
     position: relative;
-    padding-bottom: 40px;
+    isolation: isolate;
+    text-shadow: 0 1px 6px var(--ground);
   }
-  .arrival .container { min-height: calc(91svh - var(--bar-h) - var(--space)); }
+  /* A soft shadow follows the text even while it crosses the brightest
+     part of the artwork. Keep the edges well outside the reading column. */
+  .has-stage :is(.arrival-body, .chapter-col)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -14svh -28vw;
+    background: radial-gradient(ellipse 68% 50% at 38% 50%, #090c12d9 18%, #090c1280 65%, transparent);
+    pointer-events: none;
+  }
+  .action-enter, .placard-link.primary { text-shadow: none; }
   .stage-controls button { width: 44px; height: 44px; color: var(--ink-soft); }
   .arrival-body, .chapter-col, .chapter-play .chapter-col { width: min(100%, 34rem); margin-inline: auto; }
   .arrival h1, .chapter h2 { margin-top: 16px; }
@@ -618,14 +631,14 @@ a, button {
   .placard-link:lang(en):not(.primary) { font-size: 0.8125rem; }
   .action-enter, .placard-link.primary, .colophon-copy { gap: 8px; padding: 10px 17px; font-size: 0.875rem; }
   .action-mail { gap: 6px; font-size: 0.8125rem; }
-  .colophon { padding-top: 36px; background: var(--ground); }
+  .colophon { padding-top: 36px; background: linear-gradient(#090c1299, var(--ground)); }
   .colophon-line { font-size: 1.25rem; }
   .colophon-links { gap: 15px; }
 }
 
 @media (max-width: 390px) {
   .nav-count, .lang-toggle svg { display: none; }
-  .topnav { gap: 16px; }
+  .topnav { gap: 14px; }
   .arrival-actions { column-gap: 14px; }
   .action-enter { padding-inline: 15px; }
   .rail-dot { font-size: 0.75rem; letter-spacing: 0; }
@@ -633,7 +646,7 @@ a, button {
 }
 
 @media (max-width: 355px) {
-  .topnav { gap: 12px; }
+  .topnav { gap: 10px; }
   .rail-dot { font-size: 0.6875rem; }
   .rail-dot span { white-space: nowrap; }
   #inquiry .placard-links { column-gap: 12px; }
@@ -650,7 +663,8 @@ a, button {
 }
 
 @media (max-width: 799px) and (max-height: 740px) {
-  :root { --art-height: min(29svh, 72vw); --bar-h: 54px; --rail-h: calc(52px + env(safe-area-inset-bottom)); }
+  :root { --bar-h: 54px; --rail-h: calc(52px + env(safe-area-inset-bottom)); }
+  .has-stage :is(.arrival, .chapter) { padding-block: calc(var(--bar-h) + 10svh) calc(var(--rail-h) + 24px); }
   .arrival-prose, .chapter-lead { font-size: 0.9375rem; margin-top: 12px; line-height: 1.65; }
   .arrival-actions { margin-top: 14px; }
   .arrival h1 { margin-top: 12px; }

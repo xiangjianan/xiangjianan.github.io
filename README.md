@@ -7,7 +7,7 @@
 ## Highlights
 
 - **Five chapters** with direct links from the bottom navigation to Intro, Mini Desk, Loom, Writing and Play.
-- **Interactive 3D illustrations** rendered by a [WebGL2 Gaussian splatting engine](src/webgl/gaussianSplatEngine.js). Scroll between forms on desktop or see each illustration above its chapter on mobile. Drag to rotate or pause the motion. Animation starts paused when reduced motion is enabled.
+- **Interactive 3D illustrations** rendered by a [WebGL2 Gaussian splatting engine](src/webgl/gaussianSplatEngine.js). Scroll to morph between forms on both desktop and mobile. On phones the animation fills the background behind the scrolling text. Drag to rotate or pause the motion. Animation starts paused when reduced motion is enabled.
 - **Searchable project index** with 30 entries, category filters and bilingual search across names and descriptions. The data ships with the site and requires no runtime GitHub API calls.
 - **English and Chinese** with saved language preferences and reading position preserved when switching languages.
 

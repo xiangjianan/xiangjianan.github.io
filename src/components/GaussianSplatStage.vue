@@ -22,13 +22,30 @@ let drag = null
 function onPointerDown(event) {
   if (!engine || event.button !== 0 || !event.isPrimary) return
   canvas.value.setPointerCapture(event.pointerId)
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  drag = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    pendingDirection: event.pointerType === 'touch',
+  }
 }
 
 function onPointerMove(event) {
   if (!engine || !event.isPrimary) return
   if (event.pointerId === drag?.id) {
-    engine.orbitBy(event.clientX - drag.x, event.clientY - drag.y)
+    const dx = event.clientX - drag.x
+    const dy = event.clientY - drag.y
+    // Let the browser own vertical swipes. A touch can move several pixels
+    // before pan-y cancels pointer capture, which would otherwise tilt the art.
+    if (drag.pendingDirection) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        drag = null
+        return
+      }
+      drag.pendingDirection = false
+    }
+    engine.orbitBy(dx, event.pointerType === 'touch' ? 0 : dy)
     drag.x = event.clientX
     drag.y = event.clientY
   } else if (!paused.value && event.pointerType === 'mouse') {
@@ -96,19 +113,19 @@ onBeforeUnmount(() => {
       @webglcontextlost.prevent="disposeStage"
       @webglcontextrestored="mountStage"
     ></canvas>
-    <div v-if="ready" class="stage-controls">
-      <span class="drag-hint">
-        <Rotate3d :size="17" :stroke-width="1.45" aria-hidden="true" />
-        {{ t('Drag to rotate', '拖动旋转') }}
-      </span>
-      <button
-        type="button"
-        :aria-label="paused ? t('Play animation', '播放动画') : t('Pause animation', '暂停动画')"
-        :title="paused ? t('Play animation', '播放动画') : t('Pause animation', '暂停动画')"
-        @click="paused = !paused"
-      >
-        <component :is="paused ? Play : Pause" :size="13" fill="currentColor" aria-hidden="true" />
-      </button>
-    </div>
+  </div>
+  <div v-if="ready" class="stage-controls">
+    <span class="drag-hint">
+      <Rotate3d :size="17" :stroke-width="1.45" aria-hidden="true" />
+      {{ t('Drag to rotate', '拖动旋转') }}
+    </span>
+    <button
+      type="button"
+      :aria-label="paused ? t('Play animation', '播放动画') : t('Pause animation', '暂停动画')"
+      :title="paused ? t('Play animation', '播放动画') : t('Pause animation', '暂停动画')"
+      @click="paused = !paused"
+    >
+      <component :is="paused ? Play : Pause" :size="13" fill="currentColor" aria-hidden="true" />
+    </button>
   </div>
 </template>

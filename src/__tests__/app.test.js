@@ -139,6 +139,34 @@ describe('spatial personal site narrative, index drawer, and interactions', () =
     expect(mailBtn.text()).toContain('Copied')
   })
 
+  it('morphs continuously in both directions behind the scrolling mobile text', async () => {
+    vi.stubGlobal('innerWidth', 390)
+    vi.stubGlobal('innerHeight', 844)
+    const wrapper = mountApp({ attachTo: document.body })
+    try {
+      const stage = wrapper.getComponent({ name: 'GaussianSplatStage' })
+      const canvas = stage.get('canvas').element
+      const height = window.innerHeight
+      let scroll = 0
+      SCENES.forEach(({ id }, index) => {
+        wrapper.get('#' + id).element.getBoundingClientRect = () => ({
+          top: index * height - scroll,
+        })
+      })
+
+      for (const position of [0, 0.25, 0.5, 0.75, 1, 1.4, 2.3, 3.8, 4, 2.1, 0.65, 0]) {
+        scroll = position * height
+        window.dispatchEvent(new Event('scroll'))
+        await new Promise(requestAnimationFrame)
+        expect(stage.props('sceneProgress')).toBeCloseTo(position)
+        expect(stage.props('activeScene')).toBe(Math.round(position))
+        expect(wrapper.get('canvas').element).toBe(canvas)
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('updates active scene and continuous scroll progress as the page scrolls', async () => {
     const wrapper = mountApp({ attachTo: document.body })
     Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true })

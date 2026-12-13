@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import GaussianSplatStage from './components/GaussianSplatStage.vue'
 import TopBar from './components/TopBar.vue'
 import HeroSection from './components/HeroSection.vue'
@@ -12,7 +12,7 @@ import { toggleLocale, t } from './data/locale'
 import { useActiveSection } from './composables/useActiveSection'
 
 const sectionIds = SCENES.map((s) => s.id)
-const { activeSection, sceneProgress, scrollProgress, stageTop, start, stop, measure } =
+const { activeSection, sceneProgress, scrollProgress, start, stop, measure } =
   useActiveSection(sectionIds)
 const activeSceneIndex = computed(() => sectionIds.indexOf(activeSection.value))
 const indexOpen = ref(false)
@@ -37,11 +37,9 @@ async function switchLanguage() {
   measure()
 }
 
-watch(hasStage, measure, { flush: 'post' })
 onMounted(async () => {
   start()
   // The target is rendered by Vue after the browser's initial fragment lookup.
-  // Let the canvas reserve its mobile height before finding the anchor.
   await nextTick()
   const id = window.location.hash.slice(1)
   if (sectionIds.includes(id) && window.scrollY === 0) {
@@ -71,7 +69,6 @@ onBeforeUnmount(stop)
     </nav>
 
     <GaussianSplatStage
-      :style="{ '--stage-top': stageTop + 'px' }"
       :active-scene="activeSceneIndex"
       :scene-progress="sceneProgress"
       :scroll-progress="scrollProgress"
