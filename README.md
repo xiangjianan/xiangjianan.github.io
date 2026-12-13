@@ -2,13 +2,14 @@
 
 # xiangjianan.github.io
 
-Personal spatial homepage for **xiangjianan** — built around a real-time WebGL2 **3D Gaussian Splatting** radiance field with scene-reactive mineral color harmonies and editorial prose ([live site](https://xiangjianan.github.io/)).
+[xiangjianan’s personal site](https://xiangjianan.github.io/) brings together everyday tools, AI conversations, writing and interactive experiments.
 
 ## Highlights
 
-- **Real-time WebGL2 3D Gaussian Splatting** ([src/webgl/gaussianSplatEngine.js](src/webgl/gaussianSplatEngine.js)): depth-sorted anisotropic elliptical Gaussians with optical depth of field, view-dependent iridescent sheen, drag-to-orbit inertia, and seamless morphing across 5 sculptural formations (`Field`, `Desk`, `Loom`, `Inquiry`, `Play`).
-- **Organically integrated narrative**: works (`minidesk`, `loom`, `jindou-blog`, `finger`, `fm`, `time-traveler`, `taptap`, daily tools & games) are woven directly into flowing chapters instead of a conventional portfolio grid, backed by a slide-over complete `Index (30)` drawer.
-- **Bilingual EN / 中文** with instant toggle and persistence ([src/data/locale.js](src/data/locale.js)).
+- **Five chapters** with direct links from the bottom navigation to Intro, Mini Desk, Loom, Writing and Play.
+- **Interactive 3D illustrations** rendered by a [WebGL2 Gaussian splatting engine](src/webgl/gaussianSplatEngine.js). Scroll between forms on desktop or see each illustration above its chapter on mobile. Drag to rotate or pause the motion. Animation starts paused when reduced motion is enabled.
+- **Searchable project index** with 30 entries, category filters and bilingual search across names and descriptions. The data ships with the site and requires no runtime GitHub API calls.
+- **English and Chinese** with saved language preferences and reading position preserved when switching languages.
 
 ## Local Development
 

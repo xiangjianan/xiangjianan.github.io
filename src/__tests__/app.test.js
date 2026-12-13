@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import App from '../App.vue'
 import { reveal } from '../directives/reveal'
 import { setLocale } from '../data/locale'
@@ -11,6 +12,8 @@ import {
   REPOSITORIES,
   SCENES,
 } from '../data/site'
+
+enableAutoUnmount(afterEach)
 
 const mountApp = (options = {}) =>
   mount(App, { ...options, global: { directives: { reveal } } })
@@ -28,6 +31,29 @@ describe('spatial personal site narrative, index drawer, and interactions', () =
     wrapper.findAll('.reveal').forEach((el) => {
       expect(el.classes()).toContain('in')
     })
+  })
+
+  it('offers direct, bookmarkable navigation to every chapter and a separate project index', async () => {
+    const wrapper = mountApp()
+    expect(wrapper.get('.action-enter').attributes('href')).toBe('#desk')
+    expect(wrapper.findAll('.rail-dot').map((a) => a.attributes('href')))
+      .toEqual(SCENES.map(({ id }) => '#' + id))
+    await wrapper.get('.open-index-link').trigger('click')
+    expect(wrapper.get('dialog').attributes('id')).toBe('project-index')
+  })
+
+  it('lands on a chapter from a direct link after the mobile layout mounts', async () => {
+    const scroll = vi.fn()
+    const url = window.location.href
+    try {
+      window.history.replaceState(null, '', '#inquiry')
+      const wrapper = mountApp({ attachTo: document.body })
+      wrapper.get('#inquiry').element.scrollIntoView = scroll
+      await nextTick()
+      expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' })
+    } finally {
+      window.history.replaceState(null, '', url)
+    }
   })
 
   it('weaves core creations naturally into chapters with real platform links', () => {
@@ -66,7 +92,8 @@ describe('spatial personal site narrative, index drawer, and interactions', () =
 
   it('switches language interactively between English and Chinese', async () => {
     const wrapper = mountApp()
-    expect(wrapper.find('#arrival-title').text()).toContain('Ideas before mediums')
+    expect(wrapper.find('#arrival-title').text()).toContain('Ideas first.')
+    expect(wrapper.get('#arrival-title em').text()).toBe('Form follows.')
 
     const toggle = wrapper.find('.lang-toggle')
     expect(toggle.text()).toBe('中文')
@@ -75,6 +102,26 @@ describe('spatial personal site narrative, index drawer, and interactions', () =
     expect(document.documentElement.lang).toBe('zh-CN')
     expect(wrapper.find('#arrival-title').text()).toContain('先有念头，再找形态')
     expect(toggle.text()).toBe('EN')
+  })
+
+  it('keeps the reader on the same chapter when translated content reflows', async () => {
+    const wrapper = mountApp({ attachTo: document.body })
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    try {
+      SCENES.forEach((scene, index) => {
+        wrapper.get('#' + scene.id).element.getBoundingClientRect = () => ({
+          top: (index - 2) * 800 - (document.documentElement.lang === 'en' ? 0 : 86),
+        })
+      })
+      window.dispatchEvent(new Event('resize'))
+      await new Promise(requestAnimationFrame)
+      expect(wrapper.get('[aria-current]').attributes('href')).toBe('#loom')
+      await wrapper.get('.lang-toggle').trigger('click')
+      await nextTick()
+      expect(scrollBy).toHaveBeenCalledWith({ top: -86, behavior: 'instant' })
+    } finally {
+      scrollBy.mockRestore()
+    }
   })
 
   it('copies email on click with confirmation feedback', async () => {
@@ -119,6 +166,5 @@ describe('spatial personal site narrative, index drawer, and interactions', () =
     expect(wrapper.find('.site-shell').attributes('data-scene')).toBe('2')
     expect(wrapper.findAll('.rail-dot')[2].attributes('aria-current')).toBe('step')
 
-    wrapper.unmount()
   })
 })

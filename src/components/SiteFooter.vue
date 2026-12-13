@@ -1,4 +1,5 @@
 <script setup>
+import { ArrowUp } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
 import { t } from '../data/locale'
 import { APP_STORE_URL, BLOG_URL, EMAIL, GITHUB_URL } from '../data/site'
@@ -13,14 +14,9 @@ const { copied, copyEmail } = useCopyEmail()
     <div class="container">
       <div class="colophon-grid" v-reveal>
         <div class="colophon-say">
-          <span class="eyebrow">{{ t('COLOPHON · SAY HELLO', '尾声 · 交换灵感') }}</span>
+          <span class="eyebrow">{{ t('Get in touch', '联系我') }}</span>
           <p class="colophon-line">
-            {{
-              t(
-                'Whether it’s a creative experiment, AI, sound, writing, or a physical object waiting to be made — always glad to exchange a spark.',
-                '无论是创意实验、AI、声音、文字，还是某件想做出来的实物——欢迎随时来信，交换一点灵感。',
-              )
-            }}
+            {{ t('Have an idea in mind? I’d love to hear it.', '如果有个念头想聊聊，欢迎来信。') }}
           </p>
         </div>
 
@@ -32,7 +28,7 @@ const { copied, copyEmail } = useCopyEmail()
             @click="copyEmail"
           >
             <AppIcon :name="copied ? 'check' : 'copy'" :size="13" />
-            <span>{{ copied ? t('Copied', '已复制') : EMAIL }}</span>
+            <span role="status">{{ copied ? t('Copied', '已复制') : EMAIL }}</span>
           </button>
           <a class="colophon-mailto" :href="`mailto:${EMAIL}`">
             <AppIcon name="mail" :size="14" />
@@ -42,7 +38,7 @@ const { copied, copyEmail } = useCopyEmail()
       </div>
 
       <div class="colophon-bar">
-        <span class="colophon-note">© {{ year }} xiangjianan · {{ t('Rendered live in WebGL2 3D Gaussian Splatting', '由 WebGL2 实时 3D 高斯泼溅渲染') }}</span>
+        <span class="colophon-note">© {{ year }} xiangjianan</span>
         <div class="colophon-links">
           <a :href="GITHUB_URL" target="_blank" rel="noopener noreferrer">
             <AppIcon name="github" :size="14" />
@@ -56,7 +52,10 @@ const { copied, copyEmail } = useCopyEmail()
             App Store
             <AppIcon name="arrow-up-right" :size="11" />
           </a>
-          <a href="#field">{{ t('Top ↑', '回到顶部 ↑') }}</a>
+          <a href="#field">
+            {{ t('Top', '回到顶部') }}
+            <ArrowUp :size="14" aria-hidden="true" />
+          </a>
         </div>
       </div>
     </div>

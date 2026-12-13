@@ -2,13 +2,14 @@
 
 # xiangjianan.github.io
 
-**xiangjianan** 的个人空间主页 — 以实时 WebGL2 **3D 高斯泼溅（3D Gaussian Splatting）**光学场为核心视觉语言，配合随章节流转的矿物光学色彩与编排式叙事（[线上访问](https://xiangjianan.github.io/)）。
+[xiangjianan 的个人主页](https://xiangjianan.github.io/)，展示日常工具、AI 对话、写作和互动实验。
 
 ## 特点
 
-- **实时 WebGL2 3D 高斯泼溅引擎**（[src/webgl/gaussianSplatEngine.js](src/webgl/gaussianSplatEngine.js)）：各向异性椭圆 3D 高斯、逐帧深度桶排序、物理景深（DoF）与视角相关光学微光，支持鼠标拖拽旋转与 5 种三维空间形态之间的平滑流转（`场域`、`器物`、`对话`、`思考`、`实验`）。
-- **无违和感的有机融入**：摒弃传统的作品展示墙，将 `minidesk`（Web & App Store）、`loom`（Web & 原生 iOS）、`jindou-blog`、`finger`、`fm`、`time-traveler` 等作品作为个人叙事中的真实器物自然嵌入；完整 30 项作品收进顶栏与文末的抽屉式 `目录`。
-- **响应式双语支持**：自动识别语言并支持顶栏一键切换 `EN / 中文`（[src/data/locale.js](src/data/locale.js)）。
+- **五个章节**。底部导航可直达序言、Mini Desk、Loom、写作和实验。每章都有独立的锚点链接。
+- **实时 3D 场景**。使用 [WebGL2 高斯泼溅引擎](src/webgl/gaussianSplatEngine.js) 渲染，支持拖动旋转和暂停。桌面端滚动切换形态，手机端图形位于对应章节的文字上方。系统开启减少动态效果时默认暂停动画。
+- **作品目录**。30 项作品支持分类筛选，也可以按名称或中英文简介搜索。数据随网站提供，无需实时调用 GitHub API。
+- **中英文切换**。根据浏览器语言选择初始版本，记住手动选择，并在切换时保留阅读位置。
 
 ## 本地开发
 

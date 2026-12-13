@@ -1,5 +1,7 @@
+import { buildDesk } from './deskFormation.js'
+
 // Real-time WebGL2 Anisotropic 3D Gaussian Splatting renderer
-// Renders ~3,400 depth-sorted elliptical 3D Gaussians with optical DoF,
+// Renders depth-sorted elliptical 3D Gaussians with optical DoF,
 // view-dependent spherical-harmonics chromatic shimmer, drag-to-orbit inertia,
 // and seamless volumetric morphing across 5 color-harmonized 3D sculptures.
 
@@ -63,9 +65,9 @@ void main() {
   float baseMinor = (aScale.y * focalPx) / depth;
 
   // Physical circle-of-confusion optical depth of field
-  float coc = abs(depth - uFocusDist) * uAperture * 24.0;
-  float radiusMajor = clamp(baseMajor + coc, 1.8, 138.0);
-  float radiusMinor = clamp(baseMinor + coc, 1.8, 118.0);
+  float coc = pow(abs(depth - uFocusDist), 2.0) * uAperture;
+  float radiusMajor = clamp(baseMajor + coc, 0.65, 68.0);
+  float radiusMinor = clamp(baseMinor + coc, 0.55, 44.0);
 
   float areaRatio = (baseMajor * baseMinor + 2.2) / (radiusMajor * radiusMinor + 2.2);
   float dofAtten = mix(0.26, 1.0, sqrt(clamp(areaRatio, 0.0, 1.0)));
@@ -92,7 +94,7 @@ void main() {
   // so foreground text always stays effortless to read with zero hard mask edge
   float readMask = mix(1.0, mix(0.24, 1.0, smoothstep(-0.78, 0.22, ndcCenter.x)), uDesktop);
   vColor *= mix(1.0, mix(0.68, 1.0, smoothstep(-0.78, 0.22, ndcCenter.x)), uDesktop);
-  vAlpha = aColorAlpha.a * dofAtten * smoothstep(14.8, 5.0, depth) * readMask;
+  vAlpha = aColorAlpha.a * dofAtten * (1.0 - smoothstep(5.0, 14.8, depth)) * readMask;
   vGrazing = grazing;
 }
 `
@@ -194,308 +196,163 @@ function buildFormations(count) {
     scene.color[i4 + 3] = alpha
   }
 
-  // Scene 0: Arrival — Solar Amber, Horizon Cobalt & Rose-Quartz folded light manifold
+  // Scene 0: thin filaments following a folded loop. The tangent keeps
+  // adjacent splats connected even while the user turns the sculpture.
   {
     const rand = createMulberry32(101)
-    const coreCount = Math.floor(count * 0.78)
+    const steps = 124
+    const threads = Math.max(2, Math.floor((count * 0.73) / steps))
+    const tau = Math.PI * 2
+    function ribbon(u, v) {
+      const twist = 1.5 * u + 0.25
+      const r = 1.42 + v * Math.cos(twist) + 0.19 * Math.sin(3 * u + 0.7)
+      return [
+        r * Math.cos(u) - 0.22,
+        r * Math.sin(u) * 0.88 + 0.32 * Math.cos(u),
+        0.78 * Math.sin(2 * u + 0.45) + v * Math.sin(twist) * 1.35,
+      ]
+    }
+
     for (let i = 0; i < count; i++) {
-      if (i < coreCount) {
-        const u = (i / coreCount) * Math.PI * 2 + (rand() - 0.5) * 0.04
-        const v = (rand() - 0.5) * 1.18
-        const R = 1.68
-        const halfU = u * 0.5
-        const radial = R + v * Math.cos(halfU) * 0.8
-        const x = radial * Math.cos(u)
-        const y = v * Math.sin(halfU) * 0.94 + Math.sin(u * 2.0) * 0.3
-        const z = radial * Math.sin(u) * 0.86
-
-        const tx = -Math.sin(u)
-        const ty = Math.cos(u * 2.0) * 0.36
-        const tz = Math.cos(u) * 0.86
-
-        const jitter = (rand() - 0.5) * 0.14
-        const phase = (Math.sin(u * 1.25 + v * 0.8) + 1) * 0.5
-        let col
-        if (phase < 0.38) {
-          col = mix3(PIGMENTS.cobalt, PIGMENTS.cerulean, phase / 0.38)
-        } else if (phase < 0.7) {
-          col = mix3(PIGMENTS.rose, PIGMENTS.amber, (phase - 0.38) / 0.32)
-        } else {
-          col = mix3(PIGMENTS.amber, PIGMENTS.ivory, (phase - 0.7) / 0.3)
-        }
-
-        const major = 0.068 + rand() * 0.115
-        const minor = 0.023 + rand() * 0.042
-        write(
-          scenes[0],
-          i,
-          [x + jitter, y + (rand() - 0.5) * 0.12, z + jitter],
-          [tx, ty, tz],
-          [major, minor],
-          col,
-          0.18 + rand() * 0.24,
-        )
+      const filament = i < threads * steps
+      const strand = Math.floor(i / steps)
+      const u = filament ? tau * (i % steps) / steps : rand() * tau
+      const v = filament ? (strand / (threads - 1) - 0.5) * 1.49 : (rand() - 0.5) * 1.9
+      const pos = ribbon(u, v)
+      const next = ribbon(u + 0.01, v)
+      const axis = next.map((x, d) => x - pos[d])
+      const band = 0.5 + 0.5 * Math.sin(u + 0.42 + 0.67 * v)
+      const cool = mix3([0.14, 0.39, 0.86], [0.59, 0.88, 1.0], Math.min(1, band * 2.8))
+      const warm = mix3([1, 0.46, 0.15], [1, 0.86, 0.63], Math.min(1, (band - 0.5) * 2))
+      const col = mix3(cool, warm, Math.min(1, Math.max(0, (band - 0.36) * 4)))
+      if (filament) {
+        const bright = strand % 7 === 0 || strand === threads - 1
+        const scale = Math.hypot(...axis) * tau / (0.01 * steps)
+        write(scenes[0], i, pos, axis,
+          [scale * 0.68, bright ? 0.005 : 0.0035 + rand() * 0.008],
+          bright ? mix3(col, PIGMENTS.ivory, 0.38) : col,
+          bright ? 0.92 : 0.24 + 0.25 * rand())
       } else {
-        const theta = rand() * Math.PI * 2
-        const phi = Math.acos(2 * rand() - 1)
-        const r = 1.9 + rand() * 2.55
-        const x = r * Math.sin(phi) * Math.cos(theta)
-        const y = r * Math.cos(phi) * 0.78
-        const z = r * Math.sin(phi) * Math.sin(theta)
-        const col = rand() > 0.5
-          ? mix3(PIGMENTS.cobalt, PIGMENTS.ivory, rand() * 0.45)
-          : mix3(PIGMENTS.amber, PIGMENTS.rose, rand() * 0.55)
-        const sz = 0.045 + rand() * 0.095
-        write(
-          scenes[0],
-          i,
-          [x, y, z],
-          [rand() - 0.5, rand() - 0.5, rand() - 0.5],
-          [sz * 1.25, sz],
-          col,
-          0.06 + rand() * 0.1,
-        )
+        const scatter = 0.08 + Math.pow(rand(), 3) * 3.9
+        const size = 0.002 + Math.pow(rand(), 4) * 0.012
+        write(scenes[0], i, pos.map(x => x + (rand() - 0.5) * scatter), axis,
+          [size * 1.4, size], mix3(col, PIGMENTS.ivory, rand() * 0.5), 0.28 + 0.72 * rand())
       }
     }
   }
 
-  // Scene 1: minidesk — Warm Cedar, Brushed Brass & Botanical Sage floating workspace + iOS slab
-  {
-    const rand = createMulberry32(202)
-    const deskCount = Math.floor(count * 0.6)
-    const phoneCount = Math.floor(count * 0.24)
-    for (let i = 0; i < count; i++) {
-      if (i < deskCount) {
-        const gx = (rand() - 0.5) * 3.45
-        const gz = (rand() - 0.5) * 2.25
-        const edgeBoost = Math.abs(Math.sin(gx * 2.4)) * Math.abs(Math.cos(gz * 2.2))
-        const y = -0.35 + (rand() - 0.5) * 0.08 + edgeBoost * 0.06
-        const u = (gx + 1.725) / 3.45
-        const col = u < 0.5
-          ? mix3(PIGMENTS.sage, PIGMENTS.sand, u * 2)
-          : mix3(PIGMENTS.sand, PIGMENTS.brass, (u - 0.5) * 2)
-        write(
-          scenes[1],
-          i,
-          [gx, y, gz],
-          [1.0, 0.02, (rand() - 0.5) * 0.3],
-          [0.078 + rand() * 0.085, 0.024 + rand() * 0.028],
-          col,
-          0.16 + rand() * 0.22,
-        )
-      } else if (i < deskCount + phoneCount) {
-        const lx = (rand() - 0.5) * 0.86
-        const ly = (rand() - 0.5) * 1.56
-        const angle = -0.34
-        const x = 1.18 + lx * Math.cos(angle)
-        const y = 0.48 + ly
-        const z = 0.58 + lx * Math.sin(angle) + (rand() - 0.5) * 0.05
-        const isRim = Math.abs(lx) > 0.36 || Math.abs(ly) > 0.7
-        const col = isRim
-          ? mix3(PIGMENTS.ivory, PIGMENTS.amber, 0.35)
-          : mix3(PIGMENTS.sage, PIGMENTS.cerulean, (ly + 0.78) / 1.56)
-        write(
-          scenes[1],
-          i,
-          [x, y, z],
-          [0.05, 1.0, 0.08],
-          [0.068 + rand() * 0.062, 0.023 + rand() * 0.026],
-          col,
-          isRim ? 0.34 : 0.18 + rand() * 0.16,
-        )
-      } else {
-        const x = (rand() - 0.5) * 4.4
-        const y = -0.2 + rand() * 2.4
-        const z = (rand() - 0.5) * 3.4
-        const sz = 0.042 + rand() * 0.085
-        write(
-          scenes[1],
-          i,
-          [x, y, z],
-          [rand() - 0.5, rand() - 0.5, rand() - 0.5],
-          [sz * 1.3, sz],
-          mix3(PIGMENTS.sage, PIGMENTS.amber, rand()),
-          0.06 + rand() * 0.09,
-        )
-      }
+  // Scene 1: Mini Desk, with its companion iOS app.
+  buildDesk(count, (i, ...attrs) => write(scenes[1], i, ...attrs), createMulberry32(202), PIGMENTS, mix3)
+
+  // Sample neighboring points of each curve to align the ellipses
+  // with its projected tangent, without drawing a solid mesh.
+  function filament(scene, i, curve, u, step, width, color, alpha) {
+    const pos = curve(u)
+    const axis = curve(u + step * 0.1).map((x, d) => x - pos[d])
+    write(scene, i, pos, axis, [Math.hypot(...axis) * 6.8, width], color, alpha)
+  }
+
+  function dust(scene, start, rand, tint) {
+    for (let i = start; i < count; i++) {
+      const size = 0.002 + 0.012 * rand() ** 4
+      const pos = [(rand() - 0.5) * 5.1, (rand() - 0.5) * 3.8, (rand() - 0.5) * 3.6]
+      write(scene, i, pos, [1, 0, 0], [size, size],
+        mix3(tint, PIGMENTS.ivory, rand()), 0.12 + 0.58 * rand())
     }
   }
 
-  // Scene 2: loom — Three chromatic braided AI threads (Coral, Cobalt-Indigo, Sunlit Gold) converging at focal prism
+  // Loom: three voices, each a bundle of fine strands.
   {
     const rand = createMulberry32(303)
-    const strandCount = Math.floor(count * 0.84)
-    for (let i = 0; i < count; i++) {
-      if (i < strandCount) {
-        const strand = i % 3
-        const t = (i / strandCount) * 2 - 1
-        const pinch = 0.24 + 0.76 * Math.abs(t)
-        const phase = (strand * Math.PI * 2) / 3 + t * 2.95
-        const x = t * 2.38
-        const y = Math.sin(phase) * 1.08 * pinch + (rand() - 0.5) * 0.16
-        const z = Math.cos(phase) * 0.98 * pinch + (rand() - 0.5) * 0.16
-
-        const dx = 1.0
-        const dy = Math.cos(phase) * 1.22 * pinch
-        const dz = -Math.sin(phase) * 1.12 * pinch
-
-        const strandColor = strand === 0
-          ? PIGMENTS.coral
-          : strand === 1
-            ? PIGMENTS.indigo
-            : PIGMENTS.amber
-        const focalGlow = Math.exp(-t * t * 5.5)
-        const col = mix3(strandColor, PIGMENTS.ivory, focalGlow * 0.68)
-
-        write(
-          scenes[2],
-          i,
-          [x, y, z],
-          [dx, dy, dz],
-          [0.088 + rand() * 0.105, 0.022 + rand() * 0.032],
-          col,
-          0.18 + focalGlow * 0.26 + rand() * 0.12,
-        )
-      } else {
-        const theta = rand() * Math.PI * 2
-        const r = 0.35 + rand() * 2.25
-        const x = (rand() - 0.5) * 4.2
-        const y = Math.sin(theta) * r * 0.72
-        const z = Math.cos(theta) * r * 0.72
-        const sz = 0.042 + rand() * 0.075
-        write(
-          scenes[2],
-          i,
-          [x, y, z],
-          [1, rand() - 0.5, rand() - 0.5],
-          [sz * 1.5, sz],
-          mix3(PIGMENTS.indigo, PIGMENTS.coral, rand()),
-          0.06 + rand() * 0.09,
-        )
+    const steps = 100
+    const threads = Math.floor(count * 0.84 / (3 * steps))
+    const colors = [PIGMENTS.coral, PIGMENTS.indigo, PIGMENTS.amber]
+    let i = 0
+    for (const [band, tint] of colors.entries()) {
+      for (let j = 0; j < threads; j++) {
+        const v = j / Math.max(1, threads - 1) - 0.5
+        const curve = t => {
+          const phase = band * Math.PI * 2 / 3 + t * 3.6 + v * 0.55
+          const r = 0.22 + 0.86 * Math.hypot(t, 0.06) + v * Math.cos(2 * t) * 0.56
+          return [t * 1.92, Math.sin(phase) * r + 0.36 * t, Math.cos(phase) * r + v * 0.46]
+        }
+        for (let k = 0; k < steps; k++) {
+          const t = k * 2 / steps - 1
+          const light = Math.exp(-t * t * 8) * 0.72
+          const fade = Math.min(1, (1 - Math.abs(t)) * 6)
+          filament(scenes[2], i++, curve, t, 2 / steps, 0.004 + 0.004 * rand(),
+            mix3(tint, PIGMENTS.ivory, light), fade * (j % 5 === 0 ? 0.92 : 0.55))
+        }
       }
     }
+    dust(scenes[2], i, rand, PIGMENTS.rose)
   }
 
-  // Scene 3: jindou-blog — Deep Oceanic Teal, Glacial Cerulean & Warm Sand-Gold topographic contour field
+  // Writing: a stack of undulating contours, like the edges of open pages.
   {
     const rand = createMulberry32(404)
-    const gridCount = Math.floor(count * 0.85)
-    for (let i = 0; i < count; i++) {
-      if (i < gridCount) {
-        const u = (rand() - 0.5) * 4.25
-        const v = (rand() - 0.5) * 3.25
-        const r = Math.hypot(u * 0.7, v * 0.85)
-        const wave = Math.sin(u * 1.65) * Math.cos(v * 1.35) * 0.55
-                   + Math.exp(-r * r * 0.58) * 0.88
-                   - 0.22
-        const y = wave + (rand() - 0.5) * 0.06
-        const crest = Math.max(0, Math.min(1, (wave + 0.7) / 1.48))
-        let col
-        if (crest < 0.45) {
-          col = mix3(PIGMENTS.slate, PIGMENTS.teal, crest / 0.45)
-        } else if (crest < 0.78) {
-          col = mix3(PIGMENTS.teal, PIGMENTS.cerulean, (crest - 0.45) / 0.33)
-        } else {
-          col = mix3(PIGMENTS.sand, PIGMENTS.ivory, (crest - 0.78) / 0.22)
-        }
-
-        write(
-          scenes[3],
-          i,
-          [u, y, v],
-          [1.0, Math.cos(u * 1.65) * 0.45, 0.2],
-          [0.082 + rand() * 0.085, 0.025 + rand() * 0.026],
-          col,
-          0.14 + crest * 0.24 + rand() * 0.08,
-        )
-      } else {
-        const u = (rand() - 0.5) * 4.5
-        const v = (rand() - 0.5) * 3.5
-        const y = 0.5 + rand() * 1.7
-        const sz = 0.038 + rand() * 0.08
-        write(
-          scenes[3],
-          i,
-          [u, y, v],
-          [rand() - 0.5, 0.3, rand() - 0.5],
-          [sz * 1.3, sz],
-          mix3(PIGMENTS.cerulean, PIGMENTS.sand, rand() * 0.55),
-          0.06 + rand() * 0.09,
-        )
+    const steps = 88
+    const rows = Math.floor(count * 0.84 / steps)
+    let i = 0
+    for (let j = 0; j < rows; j++) {
+      const v = (j / Math.max(1, rows - 1) - 0.5) * 2.72
+      const curve = u => [
+        u, Math.sin(u * 1.78 + v * 0.74) * Math.cos(v * 1.2) * 0.52
+          + Math.exp(-0.7 * (u * u + v * v)) * 0.88 - 0.38, v,
+      ]
+      for (let k = 0; k < steps; k++) {
+        const u = (k / steps - 0.5) * 3.64
+        const height = curve(u)[1]
+        const blue = mix3(PIGMENTS.teal, PIGMENTS.cerulean, 0.5 + height * 0.48)
+        const light = Math.max(0, Math.min(1, (height - 0.24) * 2.2))
+        filament(scenes[3], i++, curve, u, 3.64 / steps, 0.0045,
+          mix3(blue, PIGMENTS.sand, light), j % 6 === 0 ? 0.88 : 0.42 + light * 0.20)
       }
     }
+    dust(scenes[3], i, rand, PIGMENTS.cerulean)
   }
 
-  // Scene 4: Artifacts / Play — Apricot-Amber, Jade-Teal & Dusty Rose kinetic orbital constellation
+  // Play: differently tilted orbits around a luminous center.
   {
     const rand = createMulberry32(505)
-    const ringCount = Math.floor(count * 0.74)
-    const coreCount = Math.floor(count * 0.14)
-    for (let i = 0; i < count; i++) {
-      if (i < ringCount) {
-        const band = i % 3
-        const angle = rand() * Math.PI * 2
-        const baseR = band === 0 ? 1.25 : band === 1 ? 1.86 : 2.4
-        const r = baseR + (rand() - 0.5) * 0.22
-        const tilt = band === 0 ? 0.35 : band === 1 ? -0.48 : 0.18
-        const cx = Math.cos(angle) * r
-        const cz = Math.sin(angle) * r
-        const y = Math.sin(angle) * r * Math.sin(tilt) + (rand() - 0.5) * 0.12
-        const z = cz * Math.cos(tilt)
-        const tx = -Math.sin(angle)
-        const ty = Math.cos(angle) * Math.sin(tilt)
-        const tz = Math.cos(angle) * Math.cos(tilt)
-
-        const col = band === 0
-          ? mix3(PIGMENTS.apricot, PIGMENTS.amber, rand())
-          : band === 1
-            ? mix3(PIGMENTS.teal, PIGMENTS.sage, rand())
-            : mix3(PIGMENTS.rose, PIGMENTS.cobalt, rand() * 0.6)
-
-        write(
-          scenes[4],
-          i,
-          [cx, y, z],
-          [tx, ty, tz],
-          [0.088 + rand() * 0.105, 0.023 + rand() * 0.03],
-          col,
-          0.17 + rand() * 0.22,
-        )
-      } else if (i < ringCount + coreCount) {
-        const theta = rand() * Math.PI * 2
-        const phi = Math.acos(2 * rand() - 1)
-        const r = Math.pow(rand(), 0.6) * 0.58
-        const x = r * Math.sin(phi) * Math.cos(theta)
-        const y = r * Math.cos(phi)
-        const z = r * Math.sin(phi) * Math.sin(theta)
-        write(
-          scenes[4],
-          i,
-          [x, y, z],
-          [y, -x, z],
-          [0.058 + rand() * 0.062, 0.03 + rand() * 0.032],
-          mix3(PIGMENTS.ivory, PIGMENTS.apricot, (r / 0.58) * 0.55),
-          0.22 + rand() * 0.24,
-        )
-      } else {
-        const theta = rand() * Math.PI * 2
-        const phi = Math.acos(2 * rand() - 1)
-        const r = 2.4 + rand() * 1.9
-        const x = r * Math.sin(phi) * Math.cos(theta)
-        const y = r * Math.cos(phi) * 0.8
-        const z = r * Math.sin(phi) * Math.sin(theta)
-        const sz = 0.042 + rand() * 0.085
-        write(
-          scenes[4],
-          i,
-          [x, y, z],
-          [rand() - 0.5, rand() - 0.5, rand() - 0.5],
-          [sz * 1.2, sz],
-          mix3(PIGMENTS.cerulean, PIGMENTS.rose, rand()),
-          0.06 + rand() * 0.08,
-        )
+    const steps = 144
+    const orbits = Math.floor(count * 0.66 / (steps * 3))
+    const bands = [
+      [1.08, 0.9, PIGMENTS.apricot],
+      [1.52, -0.6, PIGMENTS.teal],
+      [1.96, -0.18, PIGMENTS.rose],
+    ]
+    let i = 0
+    for (const [radius, tilt, color] of bands) {
+      for (let j = 0; j < orbits; j++) {
+        const v = j / orbits - 0.5
+        const r = radius + v * 0.25
+        const curve = t => [
+          Math.cos(t) * r,
+          Math.sin(t) * r * Math.sin(tilt + 0.09 * v),
+          Math.sin(t) * r * Math.cos(tilt + 0.09 * v),
+        ]
+        const step = Math.PI * 2 / steps
+        for (let k = 0; k < steps; k++) {
+          filament(scenes[4], i++, curve, k * step, step, 0.0045,
+            mix3(color, PIGMENTS.ivory, rand() * 0.38), j % 4 === 0 ? 0.96 : 0.38)
+        }
       }
     }
+
+    for (; i < count * 0.85; i++) {
+      const theta = rand() * Math.PI * 2
+      const phi = Math.acos(2 * rand() - 1)
+      const r = rand() ** 0.42 * 0.56
+      const x = r * Math.sin(phi) * Math.cos(theta)
+      const y = r * Math.cos(phi)
+      const z = r * Math.sin(phi) * Math.sin(theta)
+      const glow = rand() > 0.9
+      write(scenes[4], i, [x, y, z], [y, -x, z],
+        glow ? [0.12, 0.10] : [0.014, 0.008],
+        mix3(PIGMENTS.ivory, PIGMENTS.apricot, r * 1.5), glow ? 0.09 : 0.93)
+    }
+    dust(scenes[4], i, rand, PIGMENTS.amber)
   }
 
   return scenes
@@ -570,8 +427,8 @@ export function createGaussianSplatEngine(canvas, options = {}) {
   })
   if (!gl) return null
 
-  const isCompact = typeof window !== 'undefined' && window.innerWidth < 768
-  const count = options.count || (isCompact ? 1800 : 3400)
+  const isCompact = window.innerWidth < 800
+  const count = options.count || (isCompact ? 4800 : 8800)
   const scenes = buildFormations(count)
 
   const vert = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC)
@@ -654,6 +511,7 @@ export function createGaussianSplatEngine(canvas, options = {}) {
 
   let targetSceneProgress = 0
   let currentSceneProgress = 0
+  let sampledFormation = 0
   let targetScrollProgress = 0
   let scrollProgress = 0
   let yaw = 0.25
@@ -668,9 +526,11 @@ export function createGaussianSplatEngine(canvas, options = {}) {
   let elapsed = 0
   let width = 1
   let height = 1
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  let paused = Boolean(options.paused)
+  let desktop = false
+  let dpr = 1
+  let projMat
+  let offsetX = 0
 
   function smoothstep01(edge0, edge1, x) {
     const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
@@ -678,7 +538,7 @@ export function createGaussianSplatEngine(canvas, options = {}) {
   }
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    dpr = Math.min(window.devicePixelRatio || 1, 2)
     width = Math.max(1, Math.floor(canvas.clientWidth * dpr))
     height = Math.max(1, Math.floor(canvas.clientHeight * dpr))
     if (canvas.width !== width || canvas.height !== height) {
@@ -686,6 +546,23 @@ export function createGaussianSplatEngine(canvas, options = {}) {
       canvas.height = height
     }
     gl.viewport(0, 0, width, height)
+    desktop = canvas.clientWidth >= 800
+    // Fit the entire sculpture to its allotted column, even on tall screens.
+    const diameter = desktop
+      ? Math.min(width * 0.455, height * 0.72, 770 * dpr)
+      : Math.min(width * 0.84, height * 0.94)
+    const fov = 2 * Math.atan((height * 2.24) / (diameter * 5.35))
+    projMat = perspective(fov, width / height, 0.2, 40.0)
+    offsetX = desktop ? Math.min(0.41, 614 * dpr / width) : 0
+    if (paused) step(performance.now())
+  }
+
+  function interpolate(out, from, to, mix) {
+    if (mix === 0 || mix === 1) {
+      out.set(mix ? to : from)
+      return
+    }
+    for (let i = 0; i < out.length; i++) out[i] = from[i] + (to[i] - from[i]) * mix
   }
 
   function sortAndPack(viewMat) {
@@ -749,14 +626,11 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     if (!lastTime) lastTime = now
     const dt = Math.min((now - lastTime) * 0.001, 0.05)
     lastTime = now
-    if (!reducedMotion) {
-      elapsed += dt
-      targetYaw += dt * 0.078
-    }
+    if (!paused) elapsed += dt
 
     // Smoothly track continuous scroll-driven formation progress (0 .. scenes.length - 1)
     const maxIdx = scenes.length - 1
-    const scrollDamp = reducedMotion ? 1.0 : 1 - Math.exp(-dt * 5.2)
+    const scrollDamp = paused || !desktop ? 1.0 : 1 - Math.exp(-dt * 6.5)
     currentSceneProgress += (targetSceneProgress - currentSceneProgress) * scrollDamp
     scrollProgress += (targetScrollProgress - scrollProgress) * scrollDamp
 
@@ -765,32 +639,25 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     const idxB = Math.min(maxIdx, idxA + 1)
     const blend = idxA === idxB ? 0 : smoothstep01(0.1, 0.9, clampedProg - idxA)
 
-    const sceneA = scenes[idxA]
-    const sceneB = scenes[idxB]
-    const lerpRate = reducedMotion ? 1.0 : 1 - Math.exp(-dt * 6.5)
-
-    for (let i = 0; i < curPos.length; i++) {
-      const tp = sceneA.pos[i] + (sceneB.pos[i] - sceneA.pos[i]) * blend
-      const ta = sceneA.axis[i] + (sceneB.axis[i] - sceneA.axis[i]) * blend
-      curPos[i] += (tp - curPos[i]) * lerpRate
-      curAxis[i] += (ta - curAxis[i]) * lerpRate
-    }
-    for (let i = 0; i < curScale.length; i++) {
-      const ts = sceneA.scale[i] + (sceneB.scale[i] - sceneA.scale[i]) * blend
-      curScale[i] += (ts - curScale[i]) * lerpRate
-    }
-    for (let i = 0; i < curColor.length; i++) {
-      const tc = sceneA.color[i] + (sceneB.color[i] - sceneA.color[i]) * blend
-      curColor[i] += (tc - curColor[i]) * lerpRate
+    // Only resample the geometry while crossing between chapters. At rest
+    // the camera and shader provide all the motion.
+    if (sampledFormation !== idxA + blend) {
+      sampledFormation = idxA + blend
+      const from = scenes[idxA]
+      const to = scenes[idxB]
+      interpolate(curPos, from.pos, to.pos, blend)
+      interpolate(curAxis, from.axis, to.axis, blend)
+      interpolate(curScale, from.scale, to.scale, blend)
+      interpolate(curColor, from.color, to.color, blend)
     }
 
     pulse *= Math.exp(-dt * 3.4)
 
-    const camDamp = 1 - Math.exp(-dt * 4.5)
-    const scrollYaw = scrollProgress * 1.15
-    const scrollPitch = Math.sin(scrollProgress * Math.PI * 2.0) * 0.14
-    yaw += (targetYaw + scrollYaw + pointerX * 0.28 - yaw) * camDamp
-    pitch += (Math.max(-0.82, Math.min(0.82, targetPitch + scrollPitch + pointerY * 0.18)) - pitch) * camDamp
+    const camDamp = paused ? 1 : 1 - Math.exp(-dt * 4.5)
+    const drift = Math.sin(elapsed * 0.21) * 0.24
+    const tilt = Math.sin(scrollProgress * Math.PI) * 0.18 + Math.sin(elapsed * 0.32) * 0.09
+    yaw += (targetYaw + drift + pointerX * 0.16 - yaw) * camDamp
+    pitch += (Math.max(-0.82, Math.min(0.82, targetPitch + tilt + pointerY * 0.12)) - pitch) * camDamp
 
     const radius = 5.35 - Math.sin(scrollProgress * Math.PI) * 0.28
     const eye = [
@@ -799,7 +666,6 @@ export function createGaussianSplatEngine(canvas, options = {}) {
       Math.cos(pitch) * Math.cos(yaw) * radius,
     ]
     const viewMat = lookAt(eye, [0, 0, 0], [0, 1, 0])
-    const projMat = perspective(0.76, width / height, 0.2, 40.0)
 
     sortAndPack(viewMat)
 
@@ -815,40 +681,38 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     gl.uniformMatrix4fv(locs.uProj, false, projMat)
     gl.uniform2f(locs.uViewport, width, height)
     gl.uniform1f(locs.uFocusDist, radius - 0.15)
-    gl.uniform1f(locs.uAperture, 0.36)
+    gl.uniform1f(locs.uAperture, 0.19 * dpr)
     gl.uniform1f(locs.uTime, elapsed)
     gl.uniform1f(locs.uPulse, pulse)
 
-    const desktop = canvas.clientWidth >= 920
-    const offsetX = desktop ? (0.35 + Math.min(1, clampedProg) * 0.04) : 0.0
-    const offsetY = desktop ? 0.02 : 0.22
+    const offsetY = desktop ? 0.068 : 0
     gl.uniform2f(locs.uOffsetNDC, offsetX, offsetY)
     gl.uniform1f(locs.uDesktop, desktop ? 1.0 : 0.0)
 
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
     gl.bindVertexArray(null)
 
-    if (!reducedMotion) {
+    if (!paused) {
       rafId = requestAnimationFrame(step)
     }
   }
 
   resize()
-  if (reducedMotion) {
-    step(performance.now())
-  } else {
-    rafId = requestAnimationFrame(step)
-  }
+  if (!paused) rafId = requestAnimationFrame(step)
 
   return {
     count,
     resize,
-    setScene(index) {
-      const clamped = Math.max(0, Math.min(scenes.length - 1, index))
-      if (Math.abs(clamped - targetSceneProgress) > 0.01) {
-        targetSceneProgress = clamped
-        pulse = Math.max(pulse, 0.65)
-        if (reducedMotion) step(performance.now())
+    setPaused(next) {
+      if (next === paused) return
+      paused = next
+      if (paused) {
+        cancelAnimationFrame(rafId)
+        pulse = 0
+        step(performance.now())
+      } else {
+        lastTime = 0
+        rafId = requestAnimationFrame(step)
       }
     },
     setScroll(sceneProg, scrollProg) {
@@ -857,10 +721,10 @@ export function createGaussianSplatEngine(canvas, options = {}) {
       const delta = Math.abs(nextScene - targetSceneProgress)
       targetSceneProgress = nextScene
       targetScrollProgress = nextScroll
-      if (delta > 0.08) {
+      if (!paused && delta > 0.08) {
         pulse = Math.max(pulse, Math.min(0.55, delta * 0.4))
       }
-      if (reducedMotion) step(performance.now())
+      if (paused) step(performance.now())
     },
     setPointer(nx, ny) {
       pointerX = nx
@@ -869,10 +733,10 @@ export function createGaussianSplatEngine(canvas, options = {}) {
     orbitBy(dx, dy) {
       targetYaw -= dx * 0.0055
       targetPitch = Math.max(-0.75, Math.min(0.75, targetPitch + dy * 0.0045))
-      if (reducedMotion) step(performance.now())
+      if (paused) step(performance.now())
     },
     triggerPulse(strength = 0.78) {
-      pulse = Math.max(pulse, strength)
+      if (!paused) pulse = Math.max(pulse, strength)
     },
     destroy() {
       cancelAnimationFrame(rafId)

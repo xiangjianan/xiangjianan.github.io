@@ -1,7 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Pause, Play, Rotate3d } from '@lucide/vue'
 import { createGaussianSplatEngine } from '../webgl/gaussianSplatEngine'
-import { SCENES } from '../data/site'
 import { t } from '../data/locale'
 
 const props = defineProps({
@@ -9,122 +9,106 @@ const props = defineProps({
   sceneProgress: { type: Number, default: 0 },
   scrollProgress: { type: Number, default: 0 },
   pulseCount: { type: Number, default: 0 },
+  suspended: { type: Boolean, default: false },
 })
+const emit = defineEmits(['ready'])
+const canvas = ref(null)
+const ready = ref(false)
+const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+const paused = ref(!!motion?.matches)
+let engine
+let drag = null
 
-const emit = defineEmits(['select-scene'])
-
-const canvasRef = ref(null)
-const isDragging = ref(false)
-let engine = null
-let lastPointer = null
-
-function isInteractiveTarget(target) {
-  if (!target || typeof target.closest !== 'function') return false
-  return Boolean(target.closest('a, button, input, textarea, select, [role="dialog"]'))
+function onPointerDown(event) {
+  if (!engine || event.button !== 0 || !event.isPrimary) return
+  canvas.value.setPointerCapture(event.pointerId)
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
 }
 
-function onPointerMove(e) {
-  if (!engine) return
-  const nx = (e.clientX / window.innerWidth) * 2 - 1
-  const ny = (e.clientY / window.innerHeight) * 2 - 1
-  engine.setPointer(nx, ny)
-
-  if (isDragging.value && lastPointer) {
-    const dx = e.clientX - lastPointer.x
-    const dy = e.clientY - lastPointer.y
-    engine.orbitBy(dx, dy)
-    lastPointer = { x: e.clientX, y: e.clientY }
+function onPointerMove(event) {
+  if (!engine || !event.isPrimary) return
+  if (event.pointerId === drag?.id) {
+    engine.orbitBy(event.clientX - drag.x, event.clientY - drag.y)
+    drag.x = event.clientX
+    drag.y = event.clientY
+  } else if (!paused.value && event.pointerType === 'mouse') {
+    engine.setPointer(event.clientX / innerWidth * 2 - 1, event.clientY / innerHeight * 2 - 1)
   }
 }
 
-function onPointerDown(e) {
-  if (e.button !== 0 || isInteractiveTarget(e.target)) return
-  isDragging.value = true
-  lastPointer = { x: e.clientX, y: e.clientY }
-}
-
-function onPointerUp() {
-  isDragging.value = false
-  lastPointer = null
-}
-
-function onResize() {
+function resize() {
   engine?.resize()
 }
 
-watch(
-  [() => props.sceneProgress, () => props.scrollProgress],
-  ([nextScene, nextScroll]) => {
-    engine?.setScroll(nextScene, nextScroll)
-  },
-)
+function onMotionChange(event) {
+  paused.value = event.matches
+}
 
-watch(
-  () => props.activeScene,
-  () => {
-    engine?.triggerPulse(0.65)
-  },
-)
+function mountStage() {
+  if (!window.WebGL2RenderingContext) return
+  try {
+    engine = createGaussianSplatEngine(canvas.value, { paused: paused.value || props.suspended })
+    engine?.setScroll(props.sceneProgress, props.scrollProgress)
+  } catch {
+    engine = null
+  }
+  ready.value = Boolean(engine)
+  emit('ready', ready.value)
+}
 
-watch(
-  () => props.pulseCount,
-  () => {
-    engine?.triggerPulse(0.85)
-  },
-)
+function disposeStage() {
+  drag = null
+  engine?.destroy()
+  engine = null
+  ready.value = false
+  emit('ready', false)
+}
+
+watch([() => props.sceneProgress, () => props.scrollProgress], ([scene, scroll]) => {
+  engine?.setScroll(scene, scroll)
+})
+watch(() => props.activeScene, () => engine?.triggerPulse(0.65))
+watch(() => props.pulseCount, () => engine?.triggerPulse(0.85))
+watch([paused, () => props.suspended], ([stopped, suspended]) => engine?.setPaused(stopped || suspended))
 
 onMounted(() => {
-  const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '')
-  if (canvasRef.value && !isJsdom) {
-    try {
-      engine = createGaussianSplatEngine(canvasRef.value)
-      if (engine) {
-        engine.setScroll(props.sceneProgress, props.scrollProgress)
-      }
-    } catch {
-      engine = null
-    }
-  }
-  window.addEventListener('pointermove', onPointerMove, { passive: true })
-  window.addEventListener('pointerdown', onPointerDown, { passive: true })
-  window.addEventListener('pointerup', onPointerUp, { passive: true })
-  window.addEventListener('pointercancel', onPointerUp, { passive: true })
-  window.addEventListener('resize', onResize, { passive: true })
+  mountStage()
+  motion?.addEventListener('change', onMotionChange)
+  window.addEventListener('resize', resize)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('pointermove', onPointerMove)
-  window.removeEventListener('pointerdown', onPointerDown)
-  window.removeEventListener('pointerup', onPointerUp)
-  window.removeEventListener('pointercancel', onPointerUp)
-  window.removeEventListener('resize', onResize)
+  window.removeEventListener('resize', resize)
+  motion?.removeEventListener('change', onMotionChange)
   engine?.destroy()
-  engine = null
 })
 </script>
 
 <template>
-  <div class="stage" :class="{ dragging: isDragging }" :data-scene="activeScene" aria-hidden="true">
-    <div class="stage-aura"></div>
-    <canvas ref="canvasRef" class="stage-canvas"></canvas>
-    <div class="stage-vignette"></div>
-    <div class="stage-grain"></div>
+  <div class="stage">
+    <canvas
+      ref="canvas"
+      class="stage-canvas"
+      aria-hidden="true"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @lostpointercapture="drag = null"
+      @webglcontextlost.prevent="disposeStage"
+      @webglcontextrestored="mountStage"
+    ></canvas>
+    <div v-if="ready" class="stage-controls">
+      <span class="drag-hint">
+        <Rotate3d :size="17" :stroke-width="1.45" aria-hidden="true" />
+        {{ t('Drag to rotate', '拖动旋转') }}
+      </span>
+      <button
+        type="button"
+        :aria-label="paused ? t('Play animation', '播放动画') : t('Pause animation', '暂停动画')"
+        :title="paused ? t('Play animation', '播放动画') : t('Pause animation', '暂停动画')"
+        @click="paused = !paused"
+      >
+        <component :is="paused ? Play : Pause" :size="13" fill="currentColor" aria-hidden="true" />
+      </button>
+    </div>
   </div>
-
-  <!-- Quiet exhibition scene rail on desktop right edge -->
-  <aside class="scene-rail" :aria-label="t('Spatial chapters', '空间章节导航')">
-    <ol>
-      <li v-for="scene in SCENES" :key="scene.id">
-        <button
-          type="button"
-          class="rail-dot"
-          :aria-current="activeScene === scene.index ? 'step' : 'false'"
-          @click="emit('select-scene', scene.id)"
-        >
-          <span class="rail-label">{{ t(scene.en, scene.zh) }}</span>
-          <span class="rail-pip" aria-hidden="true"></span>
-        </button>
-      </li>
-    </ol>
-  </aside>
 </template>

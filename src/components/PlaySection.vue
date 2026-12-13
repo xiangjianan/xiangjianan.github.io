@@ -11,18 +11,16 @@ const emit = defineEmits(['pulse', 'open-index'])
     <div class="container">
       <div class="chapter-col" v-reveal>
         <div class="chapter-meta">
-          <span class="chapter-roman">IV</span>
-          <span class="eyebrow">{{ t('PLAY & SPONTANEOUS EXPERIMENTS', '玩心与即兴实验') }}</span>
+          <span class="chapter-number">04</span>
+          <span class="eyebrow">{{ t('Experiments', '互动实验') }}</span>
         </div>
 
-        <h2 id="play-title">{{ t('Made for a small smile and a shift in perspective.', '只为一点会心的愉悦与惊奇。') }}</h2>
+        <h2 id="play-title">{{ t('Just for fun', '玩点别的') }}</h2>
         <p class="chapter-lead">
-          {{
-            t(
-              'Some ideas exist purely to lift the mood or invite a fresh angle — a particle field that moves with your hand, radio waves from distant cities, a story across history, or tiny single-file toys. Today they live in a browser; tomorrow, perhaps on canvas or in physical form.',
-              '有些想法并不为效率而生，只为带来一点会心的愉悦或新的看待角度——跟着手势流淌的 WebGL 粒子场、听见远方声音的山河电台、穿越历史的文字冒险，或随手写就的小玩具。今天它们栖身于屏幕里，未来也许会落到画布或一件实物之上。',
-            )
-          }}
+          {{ t(
+            'Move a field of light with your hands, tune in to a distant city, or take a detour through history.',
+            '用手势拨动一片光，听听另一座城市的电台，或是回到历史中的某一天。',
+          ) }}
         </p>
 
         <ul class="play-stream">
@@ -49,8 +47,8 @@ const emit = defineEmits(['pulse', 'open-index'])
         </ul>
 
         <div class="play-more">
-          <button type="button" class="open-index-link" @click="emit('open-index')">
-            <span>{{ t(`Browse the complete index (${REPOSITORIES.length} works)`, `翻阅完整目录（共 ${REPOSITORIES.length} 项）`) }}</span>
+          <button type="button" class="open-index-link" aria-haspopup="dialog" @click="emit('open-index', $event)">
+            <span>{{ t(`Browse all ${REPOSITORIES.length} projects`, `查看全部 ${REPOSITORIES.length} 项作品`) }}</span>
             <AppIcon name="arrow-up-right" :size="12" />
           </button>
         </div>
