@@ -610,14 +610,14 @@ a, button {
     isolation: isolate;
     text-shadow: 0 1px 6px var(--ground);
   }
-  /* A soft shadow follows the text even while it crosses the brightest
-     part of the artwork. Keep the edges well outside the reading column. */
+  /* Extend the shadow to the gutter only. Enlarge the gradient itself
+     so its soft edges do not widen the scrollable page on iOS. */
   .has-stage :is(.arrival-body, .chapter-col)::before {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -14svh -28vw;
-    background: radial-gradient(ellipse 68% 50% at 38% 50%, #090c12d9 18%, #090c1280 65%, transparent);
+    inset: -14svh calc(-1 * var(--gutter));
+    background: radial-gradient(ellipse 98% 50% at 33% 50%, #090c12d9 18%, #090c1280 65%, transparent);
     pointer-events: none;
   }
   .action-enter, .placard-link.primary { text-shadow: none; }
