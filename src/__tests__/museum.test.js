@@ -51,6 +51,18 @@ it('links all galleries to real projects, archived ideas or playable games', asy
   }
   expect(wrapper.text()).toContain('已探索　6 / 6')
 })
+it('addresses museum contact links to the assistant in both languages', async () => {
+  setLocale('zh')
+  const wrapper = mount(App)
+  const contact = wrapper.get('.foot a[href^="mailto:"]')
+  expect(contact.text()).toBe('联系助理')
+  expect(contact.attributes('href')).toBe('mailto:xiang9872@dotmail.com')
+  await wrapper.findAll('.bar button').at(-1).trigger('click')
+  expect(contact.text()).toBe('Email assistant')
+  expect(contact.attributes('href')).toBe('mailto:xiang9872@dotmail.com')
+  setLocale('zh')
+})
+
 it('reveals the two playable pages independently after each one loads', async () => {
   history.replaceState(null, '', '/#time-machine')
   const wrapper = mount(App)

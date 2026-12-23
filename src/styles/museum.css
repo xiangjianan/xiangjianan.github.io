@@ -763,3 +763,9 @@ html:has(#xjn-muse) {
     padding-top: 20px;
   }
 }
+
+@container (max-width: 359px) {
+  #xjn-muse .foot:has(a[href='#museum']) .guide i {
+    display: none;
+  }
+}

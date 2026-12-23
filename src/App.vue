@@ -5,7 +5,7 @@ import IndexDrawer from './components/IndexDrawer.vue'
 import MuseumEntrance from './components/MuseumEntrance.vue'
 import TimeMachine from './components/TimeMachine.vue'
 import { t, isChinese, toggleLocale } from './data/locale'
-import { REPOSITORIES, SCENES, EMAIL, GITHUB_URL } from './data/site'
+import { REPOSITORIES, SCENES, ASSISTANT_EMAIL, GITHUB_URL } from './data/site'
 import { galleries, titles } from './data/galleries'
 import { useMuseumCamera } from './composables/useMuseumCamera'
 import './styles/museum.css'
@@ -161,7 +161,7 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
       <div class="row">
         <a v-if="room" href="#museum">{{ t('Map', '展厅导览') }}</a
         ><a :href="GITHUB_URL" target="_blank" rel="noopener">GitHub ↗</a
-        ><a :href="'mailto:' + EMAIL">{{ t('Email', '联系我') }}</a>
+        ><a :href="'mailto:' + ASSISTANT_EMAIL">{{ t('Email assistant', '联系助理') }}</a>
       </div>
     </footer>
   </div>

@@ -7,6 +7,7 @@ export const REPOSITORIES_URL = `${GITHUB_URL}?tab=repositories`
 export const BLOG_URL = 'https://jindou-blog.pages.dev'
 export const APP_STORE_URL = 'https://apps.apple.com/us/app/minidesk/id6823998088'
 export const EMAIL = 'xiang9872@gmail.com'
+export const ASSISTANT_EMAIL = 'xiang9872@dotmail.com'
 
 export const SCENES = [
   { id: 'field', index: 0, en: 'Intro', zh: '序言' },
