@@ -402,3 +402,32 @@ it('extends the gallery to both viewport edges while retaining the exhibit coord
   expect(start).toMatchObject({ x: view.x, y: view.y, w: view.w, width: lobby.width })
   expect(start.side + start.x + base.left).toBe(lobby.left)
 })
+
+it('follows system appearance until the visitor chooses a theme', async () => {
+  const scheme = Object.assign(new EventTarget(), { matches: true })
+  const key = 'xiangjianan:museum-night'
+  localStorage.removeItem(key)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    beginPath() {},
+    arc() {},
+    fill() {},
+    fillRect() {},
+  })
+  vi.stubGlobal('matchMedia', (query) =>
+    query.includes('color-scheme') ? scheme : { matches: true },
+  )
+  try {
+    const page = mount(App)
+    expect(page.find('.stars').exists()).toBe(true)
+    scheme.matches = false
+    scheme.dispatchEvent(new Event('change'))
+    await nextTick()
+    expect(page.find('.stars').exists()).toBe(false)
+    await page.get('.theme-switch').trigger('click')
+    expect(localStorage.getItem(key)).toBe('1')
+    expect(mount(App).find('.stars').exists()).toBe(true)
+  } finally {
+    localStorage.removeItem(key)
+    vi.unstubAllGlobals()
+  }
+})

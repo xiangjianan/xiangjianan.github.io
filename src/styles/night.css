@@ -82,3 +82,36 @@ html:has(#xjn-muse[data-night]) {
     0 1px 4px #120811,
     0 0 10px #120811;
 }
+
+/* Keep the old exposure solid underneath the new one. Both snapshots
+   include the WebGL canvas, so the masonry and sky change together. */
+html:has(#xjn-muse)::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html:has(#xjn-muse)::view-transition-new(root) {
+  mix-blend-mode: normal;
+  mask-image: linear-gradient(103deg, transparent 41%, black 59%);
+  mask-size: 360% 100%;
+  animation: museum-exposure 1100ms cubic-bezier(0.42, 0, 0.35, 1) both;
+}
+html:has(#xjn-muse:not([data-night]))::view-transition-new(root) {
+  mask-image: linear-gradient(103deg, black 41%, transparent 59%);
+  animation-direction: reverse;
+}
+html:has(#xjn-muse)::view-transition-group(root) {
+  animation: museum-twilight 1100ms ease-in-out both;
+}
+@keyframes museum-exposure {
+  from {
+    mask-position: 0% 0;
+  }
+  to {
+    mask-position: 100% 0;
+  }
+}
+@keyframes museum-twilight {
+  45% {
+    filter: sepia(0.32) saturate(1.4) brightness(0.94);
+  }
+}

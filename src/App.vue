@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { computed, ref, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { ArrowLeft, ArrowRight, Moon, Sun } from '@lucide/vue'
 import IndexDrawer from './components/IndexDrawer.vue'
 import MuseumEntrance from './components/MuseumEntrance.vue'
@@ -19,17 +19,46 @@ const drawer = ref(false)
 const museum = ref(null)
 const room = computed(() => galleries.find((g) => g.id === route.value))
 const vStars = { mounted: drawStars }
-const night = ref(false)
 const themeKey = 'xiangjianan:museum-night'
+const scheme = window.matchMedia?.('(prefers-color-scheme: dark)') ?? { matches: false }
+let manualTheme = null
 try {
-  night.value = localStorage.getItem(themeKey) === '1'
+  manualTheme = localStorage.getItem(themeKey)
 } catch {
   /* Storage may be disabled. */
 }
+const night = ref(manualTheme === null ? scheme.matches : manualTheme === '1')
+
+function changeLight(value) {
+  if (value === night.value) return
+  const apply = () => {
+    night.value = value
+    return nextTick()
+  }
+  if (!museum.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    apply()
+  } else if (document.startViewTransition) {
+    document.startViewTransition(apply)
+  } else {
+    apply()
+    museum.value.animate?.([{ opacity: 0.45 }, { opacity: 1 }], {
+      duration: 650,
+      easing: 'ease-out',
+    })
+  }
+}
+
+function followSystem() {
+  if (manualTheme === null) changeLight(scheme.matches)
+}
+scheme.addEventListener?.('change', followSystem)
+onBeforeUnmount(() => scheme.removeEventListener?.('change', followSystem))
+
 function toggleNight() {
-  night.value = !night.value
+  manualTheme = night.value ? '0' : '1'
+  changeLight(manualTheme === '1')
   try {
-    localStorage.setItem(themeKey, night.value ? '1' : '0')
+    localStorage.setItem(themeKey, manualTheme)
   } catch {
     /* Keep this visit's choice in memory. */
   }
