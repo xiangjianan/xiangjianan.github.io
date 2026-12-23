@@ -3,8 +3,9 @@ import { buildMuseum } from './architecture'
 import { rooms, position, station, flight, easeOut } from './route'
 
 function lighting(scene) {
-  scene.background = new T.Color(0xf9ecde)
-  scene.add(new T.HemisphereLight(0xfff7f5, 0xffd5b6, 1.32))
+  const day = new T.Color(0xf9ecde)
+  const sky = new T.HemisphereLight(0xfff7f5, 0xffd5b6, 1.32)
+  scene.add(sky)
   const sun = new T.DirectionalLight(0xfff2df, 3.16)
   sun.position.set(-22, 37, 31)
   sun.castShadow = true
@@ -18,6 +19,21 @@ function lighting(scene) {
   const skylight = new T.DirectionalLight(0xfff7ee, 0.72)
   skylight.position.set(12, 18, 4)
   scene.add(skylight)
+  return (night) => {
+    scene.background = night ? null : day
+    sky.color.set(night ? 0x92baff : 0xfff7f5)
+    sky.groundColor.set(night ? 0x494878 : 0xffd5b6)
+    sky.intensity = night ? 0.28 : 1.32
+    sun.color.set(night ? 0x83acff : 0xfff2df)
+    sun.intensity = night ? 0.67 : 3.16
+    skylight.color.set(night ? 0x709aff : 0xfff7ee)
+    skylight.intensity = night ? 0.25 : 0.72
+    scene.traverse(({ material }) => {
+      if (material?.userData.night) material.userData.night.value = night
+      if (material?.userData.mural) material.color.set(night ? 0x7685b0 : 0xffffff)
+      if (material?.isShadowMaterial) material.color.set(night ? 0x010613 : 0x7c4626)
+    })
+  }
 }
 
 function interpolate(start, end, t) {
@@ -62,11 +78,11 @@ export function projectFrame(wing, camera) {
   }
 }
 
-export function createWorld(root, initial) {
+export function createWorld(root, initial, night = false) {
   const canvas = root.querySelector('.world')
-  const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
   if (!context) return
-  const renderer = new T.WebGLRenderer({ canvas, context, antialias: true })
+  const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -80,11 +96,12 @@ export function createWorld(root, initial) {
     rect,
     frame = 0,
     disposed = false
-  lighting(scene)
+  const illuminate = lighting(scene)
   buildMuseum(scene, () => {
     if (!disposed && !frame) render()
   })
 
+  illuminate(night)
   const gamePlates = scene.getObjectByName('game-plates')
   // Desktop keeps the plates under the live games throughout the handoff.
   // On phones the games stack below the title, so fade the plates out there.
@@ -265,6 +282,10 @@ export function createWorld(root, initial) {
   canvas.addEventListener('webglcontextrestored', ready)
   return {
     move,
+    setNight(value) {
+      illuminate(value)
+      if (!frame) render()
+    },
     dispose() {
       disposed = true
       lost()

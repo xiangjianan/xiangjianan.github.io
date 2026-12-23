@@ -63,7 +63,9 @@ export const surface = {
 export function galleryMaterial(volume) {
   const material = new T.MeshStandardMaterial({ map: mineralTexture(), vertexColors: true })
   material.addEventListener('dispose', () => volume.texture.dispose())
+  material.userData.night = { value: false }
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.night = material.userData.night
     shader.uniforms.occupancy = { value: volume.texture }
     shader.uniforms.gridScale = { value: volume.scale }
     const varyings =
@@ -86,7 +88,7 @@ export function galleryMaterial(volume) {
       .map(([key, value]) => 'const float ' + key.toUpperCase() + ' = ' + value + '.0;')
       .join('\n')
     shader.fragmentShader =
-      'uniform highp sampler3D occupancy; uniform vec3 gridScale;\n' +
+      'uniform bool night; uniform highp sampler3D occupancy; uniform vec3 gridScale;\n' +
       varyings +
       constants +
       '\n' +
@@ -94,6 +96,7 @@ export function galleryMaterial(volume) {
         .replace('#include <map_fragment>', '')
         .replace('#include <normal_fragment_maps>', fragment)
         .replace('#include <aomap_fragment>', occlusionShader)
+        .replace('#include <opaque_fragment>', illumination + '\n#include <opaque_fragment>')
   }
   return material
 }
@@ -186,7 +189,15 @@ const fragment = /* glsl */ `
     float opening = smoothstep(.56,.9,cos(12.*ref.x+3.*ref.z));
     vec3 env = mix(vec3(.18,.094,.044),vec3(1.,.92,.82),sky);
     env += vec3(1.,.91,.74)*opening*smoothstep(-.24,.01,ref.y)*(1.-sky)*1.75;
-    if(finishId==BRASS) {
+    if(night && finishId==WATER) {
+      float u = buildingPos.x + ref.x * 3.7;
+      float lamps = pow(max(0.,cos(2.6*u)),10.);
+      float moon = pow(max(0.,cos(.84*u+.8)),18.);
+      float glint = smoothstep(-.12,.15,grain.r+grain.g);
+      totalEmissiveRadiance += vec3(.004,.072,.094) + glint * (
+        vec3(.12,.33,.55)*moon + vec3(1.,.48,.13)*lamps);
+    } else if(finishId==BRASS) {
+      if(night) env *= vec3(.42,.35,.3);
       totalEmissiveRadiance += diffuseColor.rgb*env*1.18;
     } else {
       // Broken reflections of the colonnade in the long axis of the pool.
@@ -194,5 +205,44 @@ const fragment = /* glsl */ `
       float column = smoothstep(.51,.92,cos(2.6*(buildingPos.x+ref.x*3.7)));
       totalEmissiveRadiance += env*(.025+.32*fresnel) + vec3(.24,.145,.062)*column*(.44+fresnel);
     }
+  }
+`
+
+// Evaluate pools of light in metres on the batched masonry. Local coordinates
+// repeat the same picture lights in every wing, including rotated rooms.
+const illumination = /* glsl */ `
+  if(night && finishId != WATER) {
+    vec3 b = buildingPos;
+    vec3 q = roomPos;
+    float light = 0.;
+    // Lamps recessed in the street arcade.
+    vec3 niche = vec3(mod(b.x+19.58,2.8)-1.4,b.y+1.65,b.z-16.);
+    if(b.y<.1 && abs(b.x)<19.6) light += 2.8*exp(-1.9*dot(niche,niche));
+    // Stair lights and uplights at the triumphal arch.
+    vec3 stair = vec3(abs(b.x)-3.2,b.y-(10.-b.z)*.5-.32,mod(b.z+1.5,3.)-1.5);
+    if(b.z>-2. && b.z<11.) light += 1.65*exp(-2.3*dot(stair,stair));
+    vec3 pillar = vec3(abs(b.x)-4.2,(b.y-6.6)*.26,b.z+2.7);
+    light += 1.85*exp(-.49*dot(pillar,pillar));
+    vec3 orb = b-vec3(0.,13.23,-4.5);
+    light += 1.65*exp(-.105*dot(orb,orb));
+    if(length(orb)<1.69) {
+      float glow = max(0.,dot(normalize(orb),normalize(vec3(-.45,.5,.8))));
+      light *= .25+.56*glow;
+      outgoingLight += vec3(.63,.29,.055)*pow(glow,3.);
+    }
+    if((abs(b.x)>9. || b.z<0.) && abs(q.x)<5.8 && q.z>=0. && q.z<10.) {
+      // The studio lamp and the observatory windows above the lab.
+      if(b.x< -9. && abs(b.z+3.4)<5.5)
+        light += 3.2*exp(-6.*dot(q-vec3(-3.3,1.64,2.28),q-vec3(-3.3,1.64,2.28)));
+      if(b.x< -9. && b.z< -9. && abs(q.y-6.39)<.56 && abs(length(q.xz-vec2(0.,3.42))-3.28)<.015)
+        outgoingLight += vec3(1.,.48,.11);
+      vec3 spot = (q-vec3(0.,4.25,.86))*vec3(.42,.42,.64);
+      vec3 pier = vec3(abs(q.x)-3.,(q.y-.65)*.55,q.z-8.5);
+      float bay = mod(q.z+1.4,2.8)-1.4;
+      vec3 wallLamp = vec3(abs(q.x)-4.96,(q.y-2.)*.62,bay);
+      light += (abs(b.x)<6. ? .38 : 1.12)*exp(-dot(spot,spot)) + 1.8*exp(-dot(pier,pier))
+        + 1.4*exp(-dot(wallLamp,wallLamp));
+    }
+    outgoingLight += diffuseColor.rgb * vec3(1.,.42,.103)*light;
   }
 `

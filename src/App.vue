@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
-import { ArrowLeft, ArrowRight } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Moon, Sun } from '@lucide/vue'
 import IndexDrawer from './components/IndexDrawer.vue'
 import MuseumEntrance from './components/MuseumEntrance.vue'
 import TimeMachine from './components/TimeMachine.vue'
@@ -9,6 +9,8 @@ import { REPOSITORIES, SCENES, ASSISTANT_EMAIL, GITHUB_URL } from './data/site'
 import { galleries, titles } from './data/galleries'
 import { useMuseumCamera } from './composables/useMuseumCamera'
 import './styles/museum.css'
+import './styles/night.css'
+import { drawStars } from './museum/stars'
 
 const SpatialArchive = defineAsyncComponent(() => import('./SpatialArchive.vue'))
 const route = ref(location.hash.slice(1))
@@ -16,7 +18,23 @@ const archive = computed(() => SCENES.some((s) => s.id === route.value))
 const drawer = ref(false)
 const museum = ref(null)
 const room = computed(() => galleries.find((g) => g.id === route.value))
-useMuseumCamera(museum, room)
+const vStars = { mounted: drawStars }
+const night = ref(false)
+const themeKey = 'xiangjianan:museum-night'
+try {
+  night.value = localStorage.getItem(themeKey) === '1'
+} catch {
+  /* Storage may be disabled. */
+}
+function toggleNight() {
+  night.value = !night.value
+  try {
+    localStorage.setItem(themeKey, night.value ? '1' : '0')
+  } catch {
+    /* Keep this visit's choice in memory. */
+  }
+}
+useMuseumCamera(museum, room, night)
 const seen = ref(new Set())
 const fromLobby = ref(false)
 function visit() {
@@ -47,7 +65,8 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
 </script>
 <template>
   <SpatialArchive v-if="archive" />
-  <div v-else id="xjn-muse" ref="museum">
+  <div v-else id="xjn-muse" ref="museum" :data-night="night || null">
+    <canvas v-if="night" class="stars" aria-hidden="true" v-stars />
     <canvas class="world" aria-hidden="true"></canvas>
     <header class="bar">
       <a class="brand" href="#museum">
@@ -58,6 +77,13 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
         <a href="#museum" v-if="room">{{ t('Map', '回序厅') }}</a>
         <button @click="drawer = true" aria-haspopup="dialog">
           {{ t('All works', '作品目录') }}
+        </button>
+        <button
+          class="theme-switch"
+          @click="toggleNight"
+          :title="night ? t('Switch to day', '切换到白天') : t('Switch to night', '切换到夜间')"
+        >
+          <Sun v-if="night" :size="18" /><Moon v-else :size="18" />
         </button>
         <button @click="toggleLocale">{{ isChinese ? 'EN' : '中文' }}</button>
       </nav>

@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import '../styles/camera.css'
 
-export function useMuseumCamera(museum, room) {
+export function useMuseumCamera(museum, room, night) {
   let world
   watch(
     museum,
@@ -19,7 +19,7 @@ export function useMuseumCamera(museum, room) {
       })
       try {
         const { createWorld } = await import('../museum/world')
-        if (!closed) world = createWorld(root, room.value?.id)
+        if (!closed) world = createWorld(root, room.value?.id, night.value)
       } catch (error) {
         console.warn('3D museum unavailable. Using the illustrated floor plan.', error)
       } finally {
@@ -29,5 +29,6 @@ export function useMuseumCamera(museum, room) {
     },
     { flush: 'post' },
   )
+  watch(night, (value) => world?.setNight(value))
   watch(room, (next) => world?.move(next?.id), { flush: 'post' })
 }

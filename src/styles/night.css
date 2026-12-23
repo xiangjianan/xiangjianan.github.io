@@ -1,0 +1,84 @@
+#xjn-muse .theme-switch {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--sun);
+}
+#xjn-muse .theme-switch:hover {
+  background: var(--line);
+}
+html:has(#xjn-muse[data-night]) {
+  background: #060d1e;
+  color-scheme: dark;
+}
+#xjn-muse[data-night] {
+  --paper: #0a1428;
+  --ink: #fff0d3;
+  --muted: #bcc9df;
+  --sun: #ffbd72;
+  --line: #f6d69340;
+}
+#xjn-muse .stars {
+  position: fixed;
+  pointer-events: none;
+  z-index: -2;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  width: max(100vw, 125vh);
+  height: max(100vh, 70vw);
+  background:
+    radial-gradient(ellipse at 67% 48%, #344871 0%, #162747 37%, transparent 72%),
+    linear-gradient(#04091a, #101d35 66%, #050918);
+}
+#xjn-muse[data-night] .brand img {
+  filter: brightness(0) invert(92%) sepia(45%);
+}
+#xjn-muse[data-night] .door .sign {
+  background: #0c1931eb;
+  color: var(--ink);
+  box-shadow:
+    0 3px 12px #0006,
+    inset 0 0 0 1px #ffda9380;
+}
+#xjn-muse[data-night]
+  .door:is([data-id='time-machine'], .lit, .aimed, :hover, :focus-visible)
+  .sign,
+#xjn-muse[data-night] .cta:hover {
+  background: var(--sun);
+  color: var(--paper);
+}
+#xjn-muse[data-night] .passage a {
+  color: var(--ink);
+}
+#xjn-muse[data-night] .passage a svg {
+  background: #14233d;
+  box-shadow:
+    inset 0 0 0 3px #14233d,
+    inset 0 0 0 4px var(--line);
+}
+#xjn-muse[data-night] .passage a:hover svg {
+  color: var(--paper);
+  background: var(--sun);
+}
+#xjn-muse[data-night]:not(.has-world) :is(.model img, .architecture, .wings) {
+  filter: brightness(0.54) hue-rotate(195deg);
+}
+@container (max-width:380px) {
+  #xjn-muse .bar,
+  #xjn-muse .bar .row {
+    gap: 7px;
+  }
+  #xjn-muse .theme-switch {
+    width: 30px;
+    height: 30px;
+  }
+}
+#xjn-muse[data-night] :is(.edition, .special-title) {
+  text-shadow:
+    0 1px 4px #120811,
+    0 0 10px #120811;
+}

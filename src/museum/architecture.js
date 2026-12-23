@@ -516,6 +516,7 @@ export function buildMuseum(scene, invalidate) {
     if (id !== 'time-machine') {
       const entry = galleries.find((g) => g.id === id)
       const mural = picture('./architecture/' + id + '.webp', 0, 2.84, 0.01, 10.82, 5.68)
+      mural.material.userData.mural = true
       // Reflect the eastern arcade so the real telescope stands alone.
       if (id === 'lab') {
         const u = mural.geometry.attributes.uv
