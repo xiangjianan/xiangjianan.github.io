@@ -27,15 +27,15 @@ export function syncDocumentLocale() {
   const zh = isChinese.value
   document.documentElement.lang = zh ? 'zh-CN' : 'en'
   document.title = zh
-    ? 'xiangjianan — 创意、形态与片刻愉悦'
-    : 'xiangjianan — Ideas, Forms & Quiet Delight'
+    ? '项佳男 · 好奇心博物馆'
+    : 'Xiang Jianan · Museum of Curiosity'
   const metaDesc = document.querySelector('meta[name="description"]')
   if (metaDesc) {
     metaDesc.setAttribute(
       'content',
       zh
-        ? 'xiangjianan 的个人空间：追随创意本身，不受限于网页、应用或 AI——无论是一段交互、一种声音、一幅画还是一件实物，都希望带来真实的愉悦与启发。'
-        : 'xiangjianan — Following creativity beyond any single medium, from software and AI to sound, paintings, and physical form, made for genuine delight and a spark.',
+        ? '参观项佳男的六个展厅，探索 Mini Desk、山河收音机和 AI 笔记，并排试玩 2021 与 2026 年的两代找数字游戏。'
+        : 'Explore six galleries of software, games and research by Xiang Jianan. Play two generations of Find Numbers side by side.',
     )
   }
 }

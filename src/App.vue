@@ -1,88 +1,166 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import GaussianSplatStage from './components/GaussianSplatStage.vue'
-import TopBar from './components/TopBar.vue'
-import HeroSection from './components/HeroSection.vue'
-import ChapterStream from './components/ChapterStream.vue'
-import PlaySection from './components/PlaySection.vue'
-import SiteFooter from './components/SiteFooter.vue'
+import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import IndexDrawer from './components/IndexDrawer.vue'
-import { SCENES } from './data/site'
-import { toggleLocale, t } from './data/locale'
-import { useActiveSection } from './composables/useActiveSection'
+import MuseumEntrance from './components/MuseumEntrance.vue'
+import TimeMachine from './components/TimeMachine.vue'
+import { t, isChinese, toggleLocale } from './data/locale'
+import { REPOSITORIES, SCENES, EMAIL, GITHUB_URL } from './data/site'
+import { galleries, titles } from './data/galleries'
+import { useMuseumCamera } from './composables/useMuseumCamera'
+import './styles/museum.css'
 
-const sectionIds = SCENES.map((s) => s.id)
-const { activeSection, sceneProgress, scrollProgress, start, stop, measure } =
-  useActiveSection(sectionIds)
-const activeSceneIndex = computed(() => sectionIds.indexOf(activeSection.value))
-const indexOpen = ref(false)
-const pulseCount = ref(0)
-const hasStage = ref(false)
-
-function openIndex(event) {
-  event.currentTarget.focus({ preventScroll: true })
-  indexOpen.value = true
+const SpatialArchive = defineAsyncComponent(() => import('./SpatialArchive.vue'))
+const route = ref(location.hash.slice(1))
+const archive = computed(() => SCENES.some((s) => s.id === route.value))
+const drawer = ref(false)
+const museum = ref(null)
+const room = computed(() => galleries.find((g) => g.id === route.value))
+useMuseumCamera(museum, room)
+const seen = ref(new Set())
+function visit() {
+  route.value = location.hash.slice(1)
+  if (room.value) seen.value.add(room.value.id)
 }
-
-// Different line lengths can change the height of every preceding chapter.
-async function switchLanguage() {
-  const chapter = document.getElementById(activeSection.value)
-  const top = chapter?.getBoundingClientRect().top
-  toggleLocale()
-  await nextTick()
-  if (chapter) {
-    const drift = chapter.getBoundingClientRect().top - top
-    if (drift) window.scrollBy({ top: drift, behavior: 'instant' })
-  }
-  measure()
+function navigate() {
+  drawer.value = false
+  visit()
+  if (!archive.value) window.scrollTo({ top: 0, behavior: 'instant' })
 }
-
-onMounted(async () => {
-  start()
-  // The target is rendered by Vue after the browser's initial fragment lookup.
-  await nextTick()
-  const id = window.location.hash.slice(1)
-  if (sectionIds.includes(id) && window.scrollY === 0) {
-    document.getElementById(id)?.scrollIntoView?.({ block: 'start', behavior: 'instant' })
-    measure()
-  }
-})
-onBeforeUnmount(stop)
+visit()
+onMounted(() => window.addEventListener('hashchange', navigate))
+onBeforeUnmount(() => window.removeEventListener('hashchange', navigate))
+const works = computed(
+  () =>
+    room.value?.works?.map((name) => REPOSITORIES.find((w) => w.name === name)).filter(Boolean) ||
+    [],
+)
+const previous = computed(
+  () => galleries[(galleries.indexOf(room.value) + galleries.length - 1) % galleries.length],
+)
+const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % galleries.length])
 </script>
-
 <template>
-  <div class="site-shell" :data-scene="activeSceneIndex" :class="{ 'has-stage': hasStage }">
-    <TopBar @open-index="openIndex" @toggle-locale="switchLanguage" />
-    <nav class="scene-rail" :aria-label="t('Chapters', '章节导航')">
-      <ol class="container">
-        <li v-for="scene in SCENES" :key="scene.id">
-          <a
-            class="rail-dot"
-            :href="'#' + scene.id"
-            :aria-current="activeSection === scene.id ? 'step' : undefined"
+  <SpatialArchive v-if="archive" />
+  <div v-else id="xjn-muse" ref="museum">
+    <canvas class="world" aria-hidden="true"></canvas>
+    <header class="bar">
+      <a class="brand" href="#museum"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            v-for="i in 14"
+            :key="i"
+            d="M20 2V18"
+            :transform="'rotate(' + (i * 360) / 14 + ' 20 20)'"
+            stroke="currentColor"
+            stroke-width="3.4"
+          /></svg
+        >项佳男 <span class="mono wide">XIANG JIANAN</span></a
+      >
+      <nav class="row">
+        <a href="#museum" v-if="room">{{ t('Map', '回序厅') }}</a>
+        <a class="wide" href="#field">{{ t('3D archive', '旧版展厅') }}</a>
+        <button @click="drawer = true" aria-haspopup="dialog">
+          {{ t('All works', '作品目录') }}
+        </button>
+        <button @click="toggleLocale">{{ isChinese ? 'EN' : '中文' }}</button>
+      </nav>
+    </header>
+    <main>
+      <MuseumEntrance key="museum" v-if="!room" :seen="seen" />
+      <section v-else class="show" :key="room.id" :data-room="room.id">
+        <nav class="passage">
+          <a :aria-label="t(previous.en, previous.zh)" :href="'#' + previous.id"
+            >← <span>{{ t(previous.en, previous.zh) }}</span></a
           >
-            <span class="rail-number" aria-hidden="true">0{{ scene.index }}</span>
-            <span>{{ t(scene.en, scene.zh) }}</span>
-          </a>
-        </li>
-      </ol>
-    </nav>
-
-    <GaussianSplatStage
-      :active-scene="activeSceneIndex"
-      :scene-progress="sceneProgress"
-      :scroll-progress="scrollProgress"
-      :pulse-count="pulseCount"
-      :suspended="indexOpen"
-      @ready="hasStage = $event"
-    />
-
-    <main id="top" class="narrative">
-      <HeroSection />
-      <ChapterStream @pulse="pulseCount++" />
-      <PlaySection @pulse="pulseCount++" @open-index="openIndex" />
+          <h1>
+            <small>0{{ galleries.indexOf(room) + 1 }}</small
+            >{{ t(room.en, room.zh) }}
+          </h1>
+          <a :aria-label="t(next.en, next.zh)" :href="'#' + next.id"
+            ><span>{{ t(next.en, next.zh) }}</span> →</a
+          >
+        </nav>
+        <TimeMachine v-if="room.games" />
+        <template v-else>
+          <div class="chamber">
+            <img
+              class="architecture"
+              :src="'./architecture/' + room.id + '.webp'"
+              alt=""
+              fetchpriority="high"
+            />
+            <a
+              v-if="works.length && room.cover"
+              class="framed"
+              :href="works[0].liveUrl"
+              target="_blank"
+              rel="noopener"
+            >
+              <img :src="'./plates/' + room.cover + '.jpg'" :alt="t(...titles[works[0].name])" />
+            </a>
+            <div v-else-if="room.drafts" class="sketches" aria-hidden="true">
+              <img v-for="n of [1, 2]" :key="n" :src="'./plates/sketch-' + n + '.svg'" alt="" />
+            </div>
+          </div>
+          <div v-if="room.drafts" class="drafts">
+            <article>
+              <span class="mono red">02.05　/　BLIND SPOT</span>
+              <h3>{{ t('Blind spot', '盲点模式') }}</h3>
+              <p>
+                {{
+                  t(
+                    'A moving mask hides parts of the board. Can you predict where the next number will reappear?',
+                    '棋盘上随机生成一块盲区。圆形遮罩缓慢移动，或让矩形遮罩来回扫描，玩家需要预判数字的位置。',
+                  )
+                }}
+              </p>
+            </article>
+            <article>
+              <span class="mono red">02.02　/　FEVER</span>
+              <h3>{{ t('Fever mode', '暴走模式') }}</h3>
+              <p>
+                {{
+                  t(
+                    'A streak of 20 correct taps freezes time for five seconds, highlights the next number and expands its tap area.',
+                    '连续点对 20 次，倒计时停住 5 秒。下一个数字自动亮起，可点击的范围随之扩大。',
+                  )
+                }}
+              </p>
+            </article>
+            <small
+              >{{
+                t(
+                  'Two unimplemented proposals from the Find Numbers design notes',
+                  '摘自《数一数噻》玩法建议文档 · 两项尚未实装的构想',
+                )
+              }}　/　2026.02.15</small
+            >
+          </div>
+          <div v-else-if="works.length" class="collection">
+            <article v-for="(w, i) in works" :key="w.name" class="work">
+              <a :href="w.liveUrl || w.href" target="_blank" rel="noopener">
+                <h3>{{ t(...titles[w.name]) }} ↗</h3>
+                <p>{{ t(w.descEn, w.descZh) }}</p>
+              </a>
+              <a v-if="!i" class="source" :href="w.href" target="_blank" rel="noopener"
+                >GitHub ↗</a
+              >
+            </article>
+          </div>
+        </template>
+      </section>
     </main>
-    <SiteFooter />
-    <IndexDrawer :open="indexOpen" @close="indexOpen = false" />
+    <footer class="foot">
+      <span class="guide"
+        >{{ t('Visited', '已探索') }}　{{ seen.size }} / 6
+        <i v-for="g in galleries" :key="g.id" :class="{ visited: seen.has(g.id) }"></i>
+      </span>
+      <div class="row">
+        <a v-if="room" href="#museum">{{ t('Map', '展厅导览') }}</a
+        ><a :href="GITHUB_URL" target="_blank" rel="noopener">GitHub ↗</a
+        ><a :href="'mailto:' + EMAIL">{{ t('Email', '联系我') }}</a>
+      </div>
+    </footer>
   </div>
+  <IndexDrawer :open="drawer" @close="drawer = false" />
 </template>

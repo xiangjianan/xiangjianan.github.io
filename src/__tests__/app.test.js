@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import App from '../App.vue'
+import App from '../SpatialArchive.vue'
 import { reveal } from '../directives/reveal'
 import { setLocale } from '../data/locale'
 import {

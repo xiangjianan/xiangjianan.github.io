@@ -10,7 +10,7 @@ const emit = defineEmits(['open-index', 'toggle-locale'])
 <template>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="#field" :aria-label="t('xiangjianan home', 'xiangjianan 首页')">
+      <a class="brand" href="#museum" :aria-label="t('xiangjianan home', 'xiangjianan 首页')">
         <span class="brand-prism" aria-hidden="true"></span>
         xiangjianan
       </a>

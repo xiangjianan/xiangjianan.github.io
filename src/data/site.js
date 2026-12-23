@@ -169,8 +169,8 @@ export const CORE_WORKS = [
   {
     name: 'jindou-blog',
     category: 'ai',
-    descEn: 'Notes and technical explainers on AI, research, and curiosity.',
-    descZh: '关于 AI、研究与好奇心的长期笔记与图解。',
+    descEn: 'Jindou Research explores AI agent reliability through experiments and interactive lessons.',
+    descZh: '用实证研究和互动实验，探索 AI 智能体的可靠性与大模型原理。',
     href: `${GITHUB_URL}/jindou-blog`,
     liveUrl: BLOG_URL,
   },

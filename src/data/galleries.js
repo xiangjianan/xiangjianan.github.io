@@ -1,0 +1,41 @@
+export const galleries = [
+  {
+    id: 'studio',
+    zh: '工作室',
+    en: 'Studio',
+    cover: 'todolist',
+    works: ['minidesk', 'minidesk-ios', 'loom', 'primus'],
+  },
+  {
+    id: 'playground',
+    zh: '游乐场',
+    en: 'Playground',
+    cover: 'time-traveler',
+    works: ['time-traveler', 'finger', 'daily-games', 'daily-original-games'],
+  },
+  {
+    id: 'lab',
+    zh: '研究室',
+    en: 'Laboratory',
+    cover: 'jindou-blog',
+    works: ['jindou-blog', 'ai-daily-news', 'world-fragments', 'daily-digest'],
+  },
+  { id: 'time-machine', zh: '时间机器', en: 'Time Machine', games: true },
+  { id: 'unfinished', zh: '未完成的房间', en: 'Unfinished', drafts: true },
+  { id: 'window', zh: '城市窗口', en: 'City Window', cover: 'fm', works: ['fm'] },
+]
+export const titles = {
+  minidesk: ['Mini Desk', 'Mini Desk'],
+  'minidesk-ios': ['Mini Desk for iOS', 'Mini Desk 手机版'],
+  loom: ['Loom', 'Loom'],
+  primus: ['Primus', '第一性原理引擎'],
+  'time-traveler': ['Time Traveler', '时空旅人'],
+  finger: ['Finger', '粒子掌心'],
+  'daily-games': ['Daily Games', '每日小游戏'],
+  'daily-original-games': ['Daily Original Games', '原创游戏集'],
+  'jindou-blog': ['Jindou Research', '金豆研究笔记'],
+  'ai-daily-news': ['AI Daily News', 'AI 每日简报'],
+  'world-fragments': ['World Fragments', '世界碎片'],
+  'daily-digest': ['Daily Digest', '每日精选'],
+  fm: ['Shanhe Radio', '山河收音机'],
+}

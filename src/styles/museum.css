@@ -1,0 +1,685 @@
+html:has(#xjn-muse) {
+  background: #f9ecde;
+  scroll-padding: 0;
+  color-scheme: light;
+}
+#xjn-muse {
+  --paper: #f9ecde;
+  --ink: #30251e;
+  --muted: #736253;
+  --sun: #b4411b;
+  --line: #8f694740;
+  --accent: var(--sun);
+  --ser: Georgia, 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+  color: var(--ink);
+  font: 14px/1.6 var(--sans);
+  min-height: 100svh;
+  max-width: 1680px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+#xjn-muse :is(h1, h2, h3, p) {
+  margin: 0;
+}
+#xjn-muse :is(a, button):hover {
+  color: var(--sun);
+}
+#xjn-muse :is(.row, .bar, .foot, .passage, .edition, .guide, .brand) {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+#xjn-muse :is(.bar, .foot, .passage) {
+  justify-content: space-between;
+  margin-inline: 5%;
+  height: clamp(66px, 6cqw, 92px);
+}
+#xjn-muse .bar {
+  border-bottom: 1px solid var(--line);
+}
+#xjn-muse .bar .row {
+  gap: 30px;
+}
+#xjn-muse .brand {
+  font: bold 19px var(--ser);
+  gap: 12px;
+  letter-spacing: 2px;
+}
+#xjn-muse .brand svg {
+  width: 32px;
+  color: var(--sun);
+}
+#xjn-muse .mono {
+  font: 11px/1.6 var(--mono);
+  letter-spacing: 1.6px;
+}
+#xjn-muse .foot {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  height: 68px;
+}
+#xjn-muse .guide {
+  gap: 5px;
+}
+#xjn-muse .guide i {
+  background: #dbc8b6;
+  width: 7px;
+  height: 11px;
+  border-radius: 6px 6px 0 0;
+}
+#xjn-muse .guide i:first-of-type {
+  margin-left: 9px;
+}
+#xjn-muse .guide .visited {
+  background: var(--sun);
+}
+#xjn-muse main {
+  margin-block: auto;
+}
+#xjn-muse .lobby {
+  display: grid;
+  grid-template-columns: 28% 72%;
+  align-items: center;
+  padding: 3cqw 2% 3cqw 6%;
+}
+#xjn-muse .intro {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+#xjn-muse .intro .mono {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--sun);
+  font-size: clamp(10px, 0.92cqw, 15px);
+}
+#xjn-muse .intro i {
+  background: currentColor;
+  width: 2.75em;
+  height: 1px;
+}
+#xjn-muse .intro h1 {
+  font: 600 6.8cqw/1.14 var(--ser);
+  letter-spacing: 0.055em;
+  margin: 1.5cqw 0 0.7cqw;
+}
+#xjn-muse .intro .english {
+  font: 500 5.2cqw/1.04 var(--ser);
+  letter-spacing: -0.06em;
+}
+#xjn-muse .subtitle {
+  font: italic 2.3cqw/1.5 var(--ser);
+  letter-spacing: -0.045em;
+}
+#xjn-muse:lang(en) .subtitle {
+  font-size: 1.6cqw;
+  font-style: normal;
+  letter-spacing: 0.12em;
+}
+#xjn-muse .cta {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 3.5cqw;
+  font-size: clamp(13px, 1.12cqw, 17px);
+  color: var(--paper);
+  padding: 0.85em 1.6em;
+  border-radius: 30px;
+  background: var(--ink);
+}
+#xjn-muse .cta:hover {
+  background: var(--sun);
+  color: white;
+  transform: translateY(-2px);
+}
+#xjn-muse .cta span {
+  font-size: 1.4em;
+  line-height: 1;
+}
+#xjn-muse .caption {
+  display: block;
+  color: var(--muted);
+  font-size: clamp(12px, 1cqw, 16px);
+  margin-top: 1cqw;
+}
+#xjn-muse .site-plan {
+  position: relative;
+  perspective: 1400px;
+}
+#xjn-muse .model {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s ease-out;
+}
+#xjn-muse .wings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#xjn-muse .wings a {
+  cursor: pointer;
+}
+#xjn-muse .model img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  mask-image:
+    linear-gradient(to right, transparent, black 0.55%, black 96%, transparent),
+    linear-gradient(transparent, black 2%, black 98%, transparent);
+  mask-composite: intersect;
+}
+#xjn-muse .door {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -100%) translateZ(18px);
+  padding-bottom: clamp(21px, 2.4cqw, 42px);
+  white-space: nowrap;
+}
+#xjn-muse .door::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  background: #fff5e3;
+  box-shadow: 0 1px 2px #4b231b88;
+  height: 60%;
+  z-index: -1;
+}
+#xjn-muse .door::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  width: 9px;
+  height: 9px;
+  background: var(--sun);
+  box-shadow:
+    0 0 0 4px #fff5dc80,
+    0 3px 8px #48261273;
+  border: 2px solid white;
+  border-radius: 50%;
+}
+#xjn-muse .sign {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 0.88em;
+  background: #fffcf4;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: clamp(13px, 1.04cqw, 17px);
+  border-radius: 5px;
+  box-shadow:
+    0 1px 2px #6433184d,
+    0 6px 13px #64331830;
+  transition:
+    transform 0.3s,
+    color 0.25s,
+    background 0.25s;
+}
+#xjn-muse .serial {
+  font: italic 1em Georgia;
+  color: var(--sun);
+}
+#xjn-muse .door[data-id='time-machine'] .sign {
+  background: var(--sun);
+  color: white;
+}
+#xjn-muse .door:is(.lit, :hover, :focus-visible) .sign {
+  background: var(--ink);
+  color: white;
+  transform: translateY(-5px);
+}
+#xjn-muse .door:is(.lit, :hover, :focus-visible, [data-id='time-machine']) .serial {
+  color: inherit;
+}
+#xjn-muse .passage {
+  height: clamp(72px, 7cqw, 110px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+#xjn-muse .passage a {
+  color: var(--muted);
+  padding-block: 10px;
+}
+#xjn-muse .passage a:last-child {
+  justify-self: end;
+}
+#xjn-muse .passage h1 {
+  font: 600 clamp(23px, 2.35cqw, 40px) var(--ser);
+  letter-spacing: 0.04em;
+}
+#xjn-muse .passage small {
+  font: italic 0.66em Georgia;
+  color: var(--sun);
+  margin-right: 12px;
+}
+#xjn-muse .chamber {
+  position: relative;
+  width: min(90%, max(850px, 133svh));
+  margin: auto;
+  overflow: hidden;
+  aspect-ratio: 2.2;
+  background: #ecd4b7;
+  box-shadow: 0 2px 2px #6a42242b;
+}
+#xjn-muse .architecture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 57%;
+  display: block;
+}
+#xjn-muse .framed,
+#xjn-muse .sketches {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 32%;
+  transform: translate(-50%, -50%);
+}
+#xjn-muse [data-room='lab'] .framed {
+  top: 51%;
+}
+#xjn-muse [data-room='window'] .framed {
+  top: 39%;
+}
+#xjn-muse .framed,
+#xjn-muse .sketches img {
+  padding: 1%;
+  background: #fffcf1;
+  border: 0.28cqw solid #483323;
+  box-shadow:
+    inset 0 0 4px #a7835f77,
+    2px 3px 0 #372717,
+    5px 9px 11px #42220957,
+    12px 17px 24px #68461a44;
+}
+#xjn-muse .framed img {
+  display: block;
+  width: 100%;
+  box-shadow: 0 0 0 1px #60311d24;
+}
+#xjn-muse .framed:hover {
+  transform: translate(-50%, -51%) scale(1.03);
+}
+#xjn-muse .sketches {
+  display: flex;
+  width: 33%;
+  gap: 7%;
+  top: 41%;
+}
+#xjn-muse .sketches img {
+  width: 46%;
+  background-color: #f7efda;
+}
+#xjn-muse .drafts,
+#xjn-muse .collection {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  width: min(90%, max(850px, 133svh));
+  margin: 32px auto 42px;
+}
+#xjn-muse :is(.collection, .drafts) article {
+  flex: 1;
+  max-width: 560px;
+  padding: 0 2.2cqw;
+  border-left: 1px solid var(--line);
+}
+#xjn-muse :is(.collection, .drafts) article:first-child {
+  padding-left: 0;
+  border: 0;
+}
+#xjn-muse .collection article:only-child {
+  text-align: center;
+  padding: 0;
+}
+#xjn-muse h3 {
+  font: 600 clamp(18px, 1.6cqw, 26px) var(--ser);
+}
+#xjn-muse p {
+  color: var(--muted);
+  line-height: 1.8;
+  margin: 8px 0;
+  font-size: 14px;
+}
+#xjn-muse .source {
+  font-size: 12px;
+}
+#xjn-muse .drafts {
+  flex-wrap: wrap;
+}
+#xjn-muse .drafts small {
+  width: 100%;
+  text-align: center;
+  color: var(--muted);
+  margin-top: 12px;
+}
+#xjn-muse .drafts .mono {
+  display: block;
+  color: var(--sun);
+  margin-bottom: 6px;
+}
+#xjn-muse .special-title {
+  font: 500 clamp(17px, 1.45cqw, 24px) var(--ser);
+  margin: -0.8cqw 0 1.6cqw;
+  text-align: center;
+}
+#xjn-muse .time-hall {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: min(100%, max(940px, 143svh));
+  margin: auto;
+  container-type: inline-size;
+}
+#xjn-muse .time-hall:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 72cqw;
+  z-index: -1;
+  background: center top/100% 100% no-repeat url('/architecture/time-machine.webp');
+}
+#xjn-muse .comparison {
+  display: grid;
+  grid-template-columns: 1.49fr 1fr;
+  gap: 3cqw;
+  width: 60%;
+  padding: 9cqw 0 1.5cqw;
+}
+#xjn-muse .edition {
+  gap: 8px;
+  margin-bottom: 1cqw;
+  font: 600 clamp(15px, 1.8cqw, 25px) var(--ser);
+  line-height: 2.2cqw;
+}
+#xjn-muse .edition span {
+  font: italic 1.1em/1 Georgia;
+  color: var(--sun);
+}
+#xjn-muse .edition button {
+  font: 13px/1.4 var(--sans);
+  margin-left: auto;
+}
+#xjn-muse .game-shell {
+  position: relative;
+  aspect-ratio: 1/1.265;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #e4ebf8;
+  box-shadow:
+    0 0 0 3px #483323,
+    2px 4px 0 3px #372717,
+    6px 10px 16px #42220957;
+}
+#xjn-muse .game-shell iframe {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+#xjn-muse .modern {
+  aspect-ratio: 390/736;
+  background: #fcf6df;
+}
+#xjn-muse .modern iframe {
+  width: 390px;
+  height: 736px;
+  transform-origin: top left;
+}
+#xjn-muse .time-hall .comparison p {
+  margin: 19cqw 0 0;
+}
+#xjn-muse .archive {
+  width: min(90%, 900px);
+  margin: 16px auto;
+}
+#xjn-muse summary {
+  cursor: pointer;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+#xjn-muse blockquote {
+  margin: 32px 6%;
+  font: italic clamp(17px, 1.75cqw, 28px) / 1.6 var(--ser);
+  text-align: center;
+}
+#xjn-muse .comparison.solo {
+  display: block;
+  width: 100%;
+  padding: 1.5cqw 0;
+}
+#xjn-muse .comparison.solo article {
+  width: min(86%, 74svh);
+  margin: auto;
+}
+#xjn-muse .comparison.solo article:last-child {
+  width: min(90%, 50svh);
+}
+#xjn-muse .time-hall.single-game:before {
+  display: none;
+}
+#xjn-muse .comparison.solo p {
+  margin-top: 20px;
+}
+@container (max-width:980px) {
+  #xjn-muse .comparison:not(.solo) {
+    width: 61%;
+    gap: 2.6cqw;
+    padding-top: 9.5cqw;
+  }
+  #xjn-muse .edition {
+    font-size: 14px;
+    gap: 5px;
+  }
+  #xjn-muse .edition button {
+    font-size: 12px;
+  }
+  #xjn-muse .time-hall .comparison:not(.solo) p {
+    margin-top: 18cqw;
+  }
+}
+@container (max-width:800px) {
+  #xjn-muse .lobby {
+    grid-template-columns: 1fr;
+    padding: 36px 1% 6cqw;
+    gap: 6cqw;
+  }
+  #xjn-muse .intro {
+    text-align: center;
+  }
+  #xjn-muse .intro .mono {
+    justify-content: center;
+  }
+  #xjn-muse .intro i,
+  #xjn-muse .intro br,
+  #xjn-muse .wide {
+    display: none;
+  }
+  #xjn-muse .intro h1,
+  #xjn-muse .intro h1.english {
+    font-size: 8.3cqw;
+    letter-spacing: 0.03em;
+  }
+  #xjn-muse .intro h1.english {
+    letter-spacing: -0.05em;
+  }
+  #xjn-muse .subtitle,
+  #xjn-muse:lang(en) .subtitle {
+    font-size: 4.5cqw;
+  }
+  #xjn-muse .cta {
+    margin-top: 20px;
+    padding: 9px 18px;
+    gap: 12px;
+  }
+  #xjn-muse .caption {
+    margin-top: 10px;
+  }
+  #xjn-muse .chamber {
+    width: 100%;
+    aspect-ratio: 1.5;
+  }
+  #xjn-muse .framed,
+  #xjn-muse .sketches {
+    width: 39%;
+  }
+  #xjn-muse .collection,
+  #xjn-muse .drafts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  #xjn-muse :is(.collection, .drafts) article {
+    padding: 0;
+    border: 0;
+  }
+  #xjn-muse .work:only-child,
+  #xjn-muse .drafts small {
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+  #xjn-muse .comparison:not(.solo) {
+    display: block;
+    width: min(88%, 480px);
+    padding-top: 0;
+  }
+  #xjn-muse .time-hall:before {
+    display: none;
+  }
+  #xjn-muse .special-title {
+    background: center/cover url('/architecture/time-machine.webp');
+    width: 100%;
+    aspect-ratio: 2.4;
+    padding: 0 22% 5%;
+    display: grid;
+    place-content: center;
+    line-height: 1.5;
+    text-wrap: balance;
+    font-size: 4.3cqw;
+  }
+  #xjn-muse .edition {
+    font-size: 18px;
+    gap: 10px;
+    line-height: 1.4;
+    margin: 12px 0;
+  }
+  #xjn-muse .edition button {
+    font-size: 14px;
+    padding: 10px 0;
+  }
+  #xjn-muse .comparison .modern {
+    max-width: 390px;
+    margin: auto;
+  }
+  #xjn-muse .time-hall .comparison:not(.solo) p {
+    margin: 15px 0 20px;
+  }
+  #xjn-muse .game-shell:not(.modern) {
+    aspect-ratio: 1/1.31;
+  }
+}
+@container (max-width:570px) {
+  #xjn-muse .bar .row,
+  #xjn-muse .brand {
+    gap: 12px;
+    font-size: 13px;
+  }
+  #xjn-muse .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  #xjn-muse .brand svg {
+    width: 25px;
+  }
+  #xjn-muse .foot {
+    font-size: 11px;
+  }
+  #xjn-muse .foot .row {
+    gap: 9px;
+  }
+  #xjn-muse .guide i {
+    width: 5px;
+    height: 9px;
+  }
+  #xjn-muse .guide i:first-of-type {
+    margin-left: 2px;
+  }
+  #xjn-muse .lobby {
+    gap: 14cqw;
+  }
+  #xjn-muse .sign {
+    font-size: clamp(11px, 3cqw, 14px);
+    gap: 4px;
+    padding: 0.4em 0.55em;
+  }
+  #xjn-muse .door {
+    padding-bottom: 14px;
+    min-height: 44px;
+  }
+  #xjn-muse .door[data-id='time-machine'] {
+    margin-top: 2%;
+  }
+  #xjn-muse .door[data-id='lab'] {
+    margin-left: -4%;
+  }
+  #xjn-muse .door[data-id='unfinished'] {
+    margin-left: 1.5%;
+    margin-top: -3%;
+  }
+  #xjn-muse .door[data-id='playground'] {
+    margin-top: 3%;
+  }
+  #xjn-muse .door[data-id='window'] {
+    margin-top: 1%;
+  }
+  #xjn-muse .door .serial {
+    display: none;
+  }
+  #xjn-muse .intro .english br {
+    display: inline;
+  }
+  #xjn-muse .intro h1.english {
+    font-size: 10cqw;
+  }
+  #xjn-muse .passage {
+    gap: 6px;
+  }
+  #xjn-muse .passage a span {
+    display: none;
+  }
+  #xjn-muse .passage a {
+    font-size: 22px;
+  }
+  #xjn-muse .passage a:last-child {
+    text-align: right;
+  }
+  #xjn-muse .chamber {
+    aspect-ratio: 1.22;
+  }
+  #xjn-muse .framed,
+  #xjn-muse .sketches {
+    width: 49%;
+  }
+  #xjn-muse .collection,
+  #xjn-muse .drafts {
+    grid-template-columns: 1fr;
+    margin: 24px auto;
+  }
+  #xjn-muse :is(.collection, .drafts) article + article {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+}

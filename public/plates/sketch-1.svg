@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="620" viewBox="0 0 120 155" fill="none" stroke="#30251e">
+<path fill="#f7efda" stroke="none" d="M0 0H120V155H0Z"/>
+<text
+x="10"
+y="18"
+fill="#30251e"
+stroke="none"
+font-size="10"
+font-family="monospace"
+>
+02.05
+</text>
+<path d="M10 24H110M10 131H110M10 138H75M10 144H94" stroke-width=".6" />
+
+<path
+d="M15 32H105V122H15ZM48 32L57 65 41 90 55 122M15 56L57 65 105 59M88 32L77 63 85 122M15 82L41 90 83 86 105 97"
+/>
+<circle cx="61" cy="76" r="29" fill="#99381d" stroke="none" opacity=".78" />
+<path d="M22 113L100 36" stroke-dasharray="3 3" />
+
+</svg>

@@ -1,0 +1,70 @@
+/* Fit the original Bootstrap columns in the exhibition frame. */
+html {
+  overflow: hidden;
+  font-size: clamp(8px, 2vw, 12px);
+}
+body {
+  margin: auto;
+  width: 94%;
+  letter-spacing: normal;
+}
+.header {
+  margin: 4vw 0 3vw;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header .show {
+  height: 10vw;
+  line-height: 10vw;
+}
+.header .show .find_num {
+  font-size: 8vw;
+}
+.header .pause {
+  width: 18vw;
+  font-size: clamp(12px, 2.6vw, 18px);
+}
+.header .win {
+  top: 14vw;
+  font-size: 3.5vw;
+  pointer-events: none;
+}
+.game {
+  position: relative;
+  padding: 2vw;
+  margin: 4vw auto;
+}
+.game .col-md-1 {
+  width: 9vw;
+  height: 9vw;
+  display: grid;
+  place-items: center;
+}
+.game .num {
+  margin: 0;
+  width: 7.45vw;
+  height: 7.45vw;
+  line-height: 7.45vw;
+  font-size: clamp(12px, 3.3vw, 24px);
+  touch-action: manipulation;
+}
+.game .num[style] {
+  font-size: 4vw !important;
+}
+.copyrights {
+  text-align: center;
+  font-size: clamp(10px, 2vw, 14px);
+}
+.copyrights a {
+  color: #456590;
+}
+
+.copyrights {
+  padding: 1.5vw 0 !important;
+}
+.footer-links {
+  margin: 0;
+}
