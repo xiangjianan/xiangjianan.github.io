@@ -78,6 +78,27 @@ export function projectFrame(wing, camera) {
   }
 }
 
+export function sceneBounds(base, b, viewportWidth, id, hall) {
+  // Keep the artwork's original projection as a safe area. Render additional
+  // scenery on every side, including behind the navigation and captions.
+  const width = b.width
+  const height = hall ? width * hallHeightRatio : b.height
+  const side = id ? (viewportWidth - width) / 2 : 0
+  const top = id ? b.top - base.top : 0
+  const bottom = id ? T.MathUtils.clamp(base.bottom - b.top - height, 0, 180) : 0
+  return {
+    x: b.left - base.left - side,
+    y: b.top - base.top - top,
+    w: width + side * 2,
+    h: height + top + bottom,
+    width,
+    height,
+    side,
+    top,
+    bottom,
+  }
+}
+
 export function createWorld(root, initial, night = false) {
   const canvas = root.querySelector('.world')
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
@@ -120,15 +141,10 @@ export function createWorld(root, initial, night = false) {
       )
       alignGamePlates(gamePlates, b, shells)
     }
-    return {
-      x: b.left - base.left,
-      y: b.top - base.top,
-      w: b.width,
-      h: hall ? b.width * hallHeightRatio : b.height,
-    }
+    return sceneBounds(base, b, document.documentElement.clientWidth, id, hall)
   }
   function render() {
-    const { x, y, w, h } = rect
+    const { x, y, w, h, width, height, side, top, bottom } = rect
     Object.assign(canvas.style, {
       width: w + 'px',
       height: h + 'px',
@@ -137,10 +153,12 @@ export function createWorld(root, initial, night = false) {
     camera.position.set(...position(pose))
     camera.rotation.set(pose.pitch, -pose.yaw, 0, 'YXZ')
     camera.near = 0.16 + 0.65 * pose.lift
-    camera.aspect = w / h
-    const zoom = 1 - 0.26 * pose.crop * (1 - T.MathUtils.smoothstep(camera.aspect, 1.25, 2.1))
+    camera.aspect = width / height
+    const zoom = 1 - 0.18 * pose.crop * (1 - T.MathUtils.smoothstep(camera.aspect, 1.25, 2.1))
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan((zoom * pose.lens) / 2 / camera.aspect))
-    camera.updateProjectionMatrix()
+    camera.setViewOffset(width, height, -side, -top, w, h)
+    canvas.style.setProperty('--fade-top', top + 'px')
+    canvas.style.setProperty('--fade-bottom', bottom + 'px')
     if (gamePlates) {
       gamePlates.visible = plateOpacity > 0
       gamePlates.traverse((node) => {
@@ -148,6 +166,8 @@ export function createWorld(root, initial, night = false) {
       })
     }
     renderer.render(scene, camera)
+    // HTML links use the safe area as their containing block.
+    camera.clearViewOffset()
     if (!frame && id) {
       const link = root.querySelector('.chamber .framed')
       const wing = scene.getObjectByName(id)
@@ -174,7 +194,7 @@ export function createWorld(root, initial, night = false) {
     rect = measure()
     pose = station(id)
     plateOpacity = targetOpacity()
-    resize(rect.w, rect.h, Math.min(devicePixelRatio, 2))
+    resize(rect.w, rect.h, Math.min(devicePixelRatio, 2, Math.sqrt(6000000 / (rect.w * rect.h))))
     render()
     root.classList.remove('travelling')
   }
@@ -274,6 +294,7 @@ export function createWorld(root, initial, night = false) {
     if (Object.keys(bounds).some((key) => Math.abs(bounds[key] - rect[key]) > 0.25)) settle()
   })
   ready()
+  observer.observe(document.documentElement)
   observer.observe(root)
   observer.observe(root.querySelector('main'))
   root.addEventListener('pointermove', pick)

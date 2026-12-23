@@ -106,5 +106,14 @@
   mask-image: linear-gradient(to left, transparent, black 7%);
 }
 #xjn-muse.has-world:has(.show) .world {
-  mask-image: none;
+  /* Soften the scenery under the navigation and the first line of captions. */
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #0002 calc(var(--fade-top) - 46px),
+    black calc(var(--fade-top) + 12px),
+    black calc(100% - var(--fade-bottom) - 12px),
+    #0002 calc(100% - var(--fade-bottom) + 34px),
+    transparent
+  );
 }
