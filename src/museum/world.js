@@ -78,18 +78,19 @@ export function projectFrame(wing, camera) {
   }
 }
 
-export function sceneBounds(base, b, viewportWidth, id, hall) {
+export function sceneBounds(base, b, viewportWidth, hall) {
   // Keep the artwork's original projection as a safe area. Render additional
   // scenery on every side, including behind the navigation and captions.
   const width = b.width
   const height = hall ? width * hallHeightRatio : b.height
-  const side = id ? (viewportWidth - width) / 2 : 0
-  const top = id ? b.top - base.top : 0
-  const bottom = id ? T.MathUtils.clamp(base.bottom - b.top - height, 0, 180) : 0
+  // The lobby is off-centre. Move the projection, never the canvas edges.
+  const side = b.left
+  const top = b.top - base.top
+  const bottom = T.MathUtils.clamp(base.bottom - b.top - height, 0, 180)
   return {
-    x: b.left - base.left - side,
-    y: b.top - base.top - top,
-    w: width + side * 2,
+    x: -base.left,
+    y: 0,
+    w: viewportWidth,
     h: height + top + bottom,
     width,
     height,
@@ -141,7 +142,7 @@ export function createWorld(root, initial, night = false) {
       )
       alignGamePlates(gamePlates, b, shells)
     }
-    return sceneBounds(base, b, document.documentElement.clientWidth, id, hall)
+    return sceneBounds(base, b, document.documentElement.clientWidth, hall)
   }
   function render() {
     const { x, y, w, h, width, height, side, top, bottom } = rect

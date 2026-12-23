@@ -102,10 +102,7 @@
 #xjn-muse.has-world .model img {
   aspect-ratio: 1.405;
 }
-#xjn-muse.has-world .world {
-  mask-image: linear-gradient(to left, transparent, black 7%);
-}
-#xjn-muse.has-world:has(.show) .world {
+#xjn-muse.has-world:is(.travelling, :has(.show)) .world {
   /* Soften the scenery under the navigation and the first line of captions. */
   mask-image: linear-gradient(
     to bottom,

@@ -389,17 +389,16 @@ it('keeps a single walking surface on each gallery floor and stair tread', () =>
 it('extends the gallery to both viewport edges while retaining the exhibit coordinates', () => {
   const base = { left: 120, top: -50, bottom: 1030 }
   const box = { left: 260, top: 150, width: 1400, height: 640 }
-  const view = sceneBounds(base, box, 1920, 'studio', false)
+  const view = sceneBounds(base, box, 1920, false)
   expect(view.x + base.left).toBe(0)
   expect(view.w).toBe(1920)
   expect(view.y).toBe(0)
   expect(view.h).toBeGreaterThan(box.height + view.top)
   expect(view.x + view.side + base.left).toBe(box.left)
   expect(view.y + view.top + base.top).toBe(box.top)
-  expect(sceneBounds(base, box, 1920, undefined, false)).toMatchObject({
-    x: 140,
-    y: 200,
-    w: box.width,
-    h: box.height,
-  })
+  // The first frame must have the same edges despite the right-aligned lobby.
+  const lobby = { ...box, left: 650, width: 1110 }
+  const start = sceneBounds(base, lobby, 1920, false)
+  expect(start).toMatchObject({ x: view.x, y: view.y, w: view.w, width: lobby.width })
+  expect(start.side + start.x + base.left).toBe(lobby.left)
 })
