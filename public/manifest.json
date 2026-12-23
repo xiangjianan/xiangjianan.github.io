@@ -4,14 +4,14 @@
   "description": "Explore six galleries of software, games and research by Xiang Jianan. Play two generations of Find Numbers side by side.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0D12",
-  "theme_color": "#0B0D12",
+  "background_color": "#F9ECDE",
+  "theme_color": "#F9ECDE",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/favicon.svg?v=portico",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

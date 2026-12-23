@@ -17,10 +17,6 @@
 #xjn-muse.has-world:has(.single-game) .world {
   visibility: hidden;
 }
-#xjn-muse.has-world .model {
-  transform: none !important;
-  transition: none;
-}
 #xjn-muse.has-world .door {
   left: var(--x) !important;
   top: var(--y) !important;
@@ -94,14 +90,11 @@
 #xjn-muse.has-world .chamber {
   box-shadow: none;
 }
-#xjn-muse.has-world .model .door {
-  margin: 0;
-}
 @container (max-width:1080px) {
-  #xjn-muse.has-world .door .serial {
+  #xjn-muse .door .serial {
     display: none;
   }
-  #xjn-muse.has-world .door .sign {
+  #xjn-muse .door .sign {
     padding-inline: 0.65em;
   }
 }
@@ -114,12 +107,4 @@
 }
 #xjn-muse.has-world:has(.show) .world {
   mask-image: none;
-}
-@container (max-width:570px) {
-  #xjn-muse.has-world .model .door[data-id='time-machine'] {
-    margin-top: 4.75%;
-  }
-  #xjn-muse.has-world .model .door[data-id='lab'] {
-    margin-left: -3%;
-  }
 }

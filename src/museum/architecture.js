@@ -229,7 +229,7 @@ export function buildMuseum(scene, invalidate) {
           x,
           base,
           z + depth / 2 + (key ? 0.035 : 0.012),
-          c === clay ? 0xdd6236 : 0xffe6c5,
+          0xffe6c5,
           0,
           0,
           0,
@@ -449,15 +449,52 @@ export function buildMuseum(scene, invalidate) {
       box(0, 5.67, 4.24, 11, 0.44, 9.35, cream)
       pool(0, 5.91, 4.24, 10.7, 9)
     } else {
-      // Double-height clock tower above the head of the stairs.
-      for (const s of [-1, 1]) {
-        for (const x of [3.55, 5.15]) box(x * s, 4.1, doorway, 0.65, 8.2, 2.9, clay)
-        for (const y of [3.75, 8.1]) arch(4.35 * s, doorway, y, 0.525, 1.46, clay, 2.9)
-        box(4.35 * s, 4.98, doorway, 2.24, 0.48, 2.91, clay)
-        box(4.35 * s, 9.84, doorway, 2.26, 0.62, 2.9, clay)
+      // A limestone triumphal arch with paired engaged columns and a pediment.
+      const front = doorway + 1.54
+      arch(0, doorway, 7.61, 3.24, 3.9, cream, 2.94)
+      for (const side of [-1, 1]) {
+        const x = side * 4.44
+        box(x, 5.75, doorway, 2.22, 11.5, 2.9, cream)
+        box(x, 0.58, doorway, 2.38, 1.16, 3.4, chalk)
+        box(x, 1.21, doorway, 2.46, 0.16, 3.53, cream)
+        box(x, 7.59, doorway, 2.34, 0.22, 3, chalk)
+        for (const dx of [-0.74, 0.74]) {
+          const shaft = x + dx
+          cylinder(shaft, 6.22, front, 0.355, 9.6, chalk, 0.293)
+          for (const [y, r] of [
+            [1.4, 0.45],
+            [1.6, 0.39],
+            [10.79, 0.33],
+            [11, 0.41],
+          ]) {
+            cylinder(shaft, y, front, r, 0.16, cream)
+          }
+          box(shaft, 11.19, front, 0.96, 0.24, 0.96, chalk)
+        }
+        // Recessed panel between each pair of columns.
+        box(x, 5.07, front - 0.08, 0.86, 6.2, 0.08, 0xdab38d)
+        box(x, 5.07, front - 0.03, 0.7, 6.02, 0.04, cream)
       }
-      arch(0, doorway, 7.61, 3.24, 4.29, clay, 2.94)
-      box(0, 12.18, doorway, 5.8, 0.61, 3.03, clay)
+      box(0, 11.55, doorway, 11.55, 0.48, 4.14, chalk)
+      box(0, 12.08, doorway, 11.32, 0.58, 3.87, cream)
+      for (let i = -16; i <= 16; i++) box(i * 0.344, 12.29, front + 0.46, 0.17, 0.23, 0.23, chalk)
+      box(0, 12.53, doorway, 11.97, 0.3, 4.34, chalk)
+      const tympanum = new T.Shape()
+      tympanum.moveTo(-5.86, 0)
+      tympanum.lineTo(0, 2.12)
+      tympanum.lineTo(5.86, 0)
+      tympanum.closePath()
+      solid(
+        new T.ExtrudeGeometry(tympanum, { depth: 3.98, bevelEnabled: false }),
+        0,
+        12.64,
+        doorway - 1.99,
+        0xe4bf96,
+      )
+      for (const side of [-1, 1]) {
+        box(2.96 * side, 13.73, doorway, 6.43, 0.27, 4.38, chalk, 0, -side * Math.atan2(2.12, 5.86))
+      }
+      solid(new T.TorusGeometry(0.47, 0.085, 10, 36), 0, 13.45, doorway + 2.02, chalk)
       cylinder(0, 9.93, doorway, 0.034, 2.18, bronze)
       cylinder(0, 8.9, doorway, 0.156, 0.14, gold, 0.108)
       cylinder(0, 8.98, doorway, 0.076, 0.11, bronze)
@@ -471,7 +508,6 @@ export function buildMuseum(scene, invalidate) {
     const { x, y, z, side } = rooms[id]
     wing.position.set(x, y, z)
     wing.rotation.y = (-side * pi) / 2
-    const color = id === 'playground' ? clay : cream
     // End the foundation at the underside of the stone finish, never at its top.
     if (y > 0) box(0, -(y + 0.2) / 2, 4.07, 11, y - 0.2, 10.3, cream)
     box(0, -0.1, 4.07, 11, 0.2, 10.35, chalk, 0, 0, surface.tile)
@@ -529,20 +565,20 @@ export function buildMuseum(scene, invalidate) {
           games.add(plate)
         }
       }
-      for (const s of [-1, 1]) pier(4 * s, 0.7, 4.34, clay)
-      arch(0, 0.7, 4.34, 3.74, 4, clay)
+      for (const s of [-1, 1]) pier(4 * s, 0.7, 4.34, cream)
+      arch(0, 0.7, 4.34, 3.74, 4, cream)
     }
     details(id)
     if (side) {
       // The aisle-facing arch is wide enough to walk straight into the room.
       for (const s of [-1, 1]) {
-        pier(2.91 * s, doorway, 2.95, color)
-        pier(5.19 * s, doorway, 3.68, color)
-        arch(4.05 * s, doorway, 3.68, 0.875, 2.08, color)
+        pier(2.91 * s, doorway, 2.95, cream)
+        pier(5.19 * s, doorway, 3.68, cream)
+        arch(4.05 * s, doorway, 3.68, 0.875, 2.08, cream)
         for (let j = 0; j < 3; j++) pier(5.19 * s, 0.4 + j * 2.7, 5.34, cream)
         box(5.19 * s, 5.49, 4.2, 0.52, 0.55, 9.1, cream)
       }
-      arch(0, doorway, 2.95, 2.65, 2.92, color)
+      arch(0, doorway, 2.95, 2.65, 2.92, cream)
       if (id === 'lab' || id === 'studio') {
         for (let i = 0; i < 9; i++) box(0, 5.59, 0.52 + i * 0.95, 10.62, 0.24, 0.24, chalk)
       }

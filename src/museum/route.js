@@ -1,4 +1,4 @@
-import { Vector3, Curve, MathUtils } from 'three'
+import { Vector3, Curve } from 'three'
 // Metres, with the origin on the central stair axis. Positive Z faces the visitor.
 // Every room shares the same local coordinates for its door and display wall.
 export const doorway = 8.5
@@ -39,20 +39,6 @@ export function station(id) {
   }
 }
 export const position = (p) => [p.x, p.y, p.z]
-
-// Orbit the point on the centre ray at the main stair. Keeping the focus
-// fixed gives the foreground and rear terraces parallax without panning.
-export function overviewPose(x, y) {
-  const home = station()
-  if (x === 0 && y === 0) return home
-  const yaw = home.yaw + MathUtils.clamp(x, -1, 1) * MathUtils.degToRad(3)
-  const pitch = home.pitch + MathUtils.clamp(y, -1, 1) * MathUtils.degToRad(2)
-  const radius = 100
-  const offset = (yaw, pitch) =>
-    new Vector3().setFromSphericalCoords(radius, Math.PI / 2 + pitch, -yaw)
-  const delta = offset(yaw, pitch).sub(offset(home.yaw, home.pitch))
-  return { ...home, x: home.x + delta.x, y: home.y + delta.y, z: home.z + delta.z, yaw, pitch }
-}
 
 // A single Bézier, including the longer paths round the tower. Three's
 // getPointAt uses a cached arc-length table so bends cannot alter speed.

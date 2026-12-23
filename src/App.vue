@@ -45,18 +45,10 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
   <div v-else id="xjn-muse" ref="museum">
     <canvas class="world" aria-hidden="true"></canvas>
     <header class="bar">
-      <a class="brand" href="#museum"
-        ><svg viewBox="0 0 40 40" aria-hidden="true">
-          <path
-            v-for="i in 14"
-            :key="i"
-            d="M20 2V18"
-            :transform="'rotate(' + (i * 360) / 14 + ' 20 20)'"
-            stroke="currentColor"
-            stroke-width="3.4"
-          /></svg
-        >项佳男 <span class="mono wide">XIANG JIANAN</span></a
-      >
+      <a class="brand" href="#museum">
+        <img src="/museum-mark.svg" width="34" height="34" alt="" />
+        项佳男 <span class="mono wide">XIANG JIANAN</span>
+      </a>
       <nav class="row">
         <a href="#museum" v-if="room">{{ t('Map', '回序厅') }}</a>
         <button @click="drawer = true" aria-haspopup="dialog">

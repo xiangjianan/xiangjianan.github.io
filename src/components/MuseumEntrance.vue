@@ -6,41 +6,23 @@ defineProps({ seen: { type: Set, required: true } })
 
 // Anchors on the model in percent, independent of the contents of each gallery.
 const anchors = {
-  studio: [20, 40],
-  playground: [16, 72],
-  lab: [29, 12],
-  'time-machine': [54.5, 52],
-  unfinished: [82, 34],
-  window: [77, 72],
+  studio: [31.75, 36.98],
+  playground: [23.9, 59.72],
+  lab: [35.75, 20.46],
+  'time-machine': [54.06, 44.1],
+  unfinished: [79.48, 36.06],
+  window: [74.23, 64.99],
 }
 // The silhouettes follow the paths, staircases and walls in the 960 × 600 plan.
 const wings = {
-  studio: '70,184 166,126 319,154 309,247 237,305 107,283 70,294',
-  playground: '12,319 105,283 305,319 302,480 12,442',
-  lab: '169,116 206,12 334,4 391,68 388,140 320,155',
-  'time-machine': '391,66 478,10 605,19 666,53 660,279 593,312 551,455 326,442 392,322',
-  unfinished: '666,118 786,82 896,150 864,272 666,246',
-  window: '606,310 708,250 936,270 938,415 812,557 599,501',
+  studio: '175,193 316,150 391,181 392,278 246,296 181,271',
+  playground: '76,329 180,270 309,288 311,431 72,407',
+  lab: '244,105 285,87 309,18 367,22 407,93 398,175 308,151 247,186',
+  'time-machine': '393,80 530,32 638,71 624,284 554,322 485,450 318,436 424,291',
+  unfinished: '635,151 741,127 890,149 867,318 658,295 631,230',
+  window: '661,295 873,321 844,522 537,475 545,410',
 }
 const hovering = ref('')
-const model = ref(null)
-function resetLook() {
-  if (model.value) model.value.style.transform = ''
-}
-function look(event) {
-  if (
-    !model.value ||
-    model.value.closest('.has-world') ||
-    event.pointerType !== 'mouse' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    return
-  const el = event.currentTarget
-  const rect = el.getBoundingClientRect()
-  const x = (event.clientX - rect.left) / rect.width - 0.5
-  const y = (event.clientY - rect.top) / rect.height - 0.5
-  model.value.style.transform = 'rotateX(' + -y * 4 + 'deg) rotateY(' + x * 5 + 'deg)'
-}
 </script>
 <template>
   <section class="lobby">
@@ -56,18 +38,13 @@ function look(event) {
         t('One game, five years apart', '和五年前的自己一起开发游戏')
       }}</span>
     </div>
-    <nav
-      class="site-plan"
-      :aria-label="t('Galleries', '展厅导览')"
-      @pointermove="look"
-      @pointerleave="resetLook"
-    >
-      <div class="model" ref="model">
+    <nav class="site-plan" :aria-label="t('Galleries', '展厅导览')">
+      <div class="model">
         <img
           src="/architecture/museum.webp"
           alt=""
-          width="1586"
-          height="992"
+          width="1988"
+          height="1416"
           fetchpriority="high"
         />
         <svg class="wings" viewBox="0 0 960 600" preserveAspectRatio="none" aria-hidden="true">

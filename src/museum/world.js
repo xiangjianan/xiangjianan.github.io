@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { buildMuseum } from './architecture'
-import { rooms, position, station, overviewPose, flight, easeOut } from './route'
+import { rooms, position, station, flight, easeOut } from './route'
 
 function lighting(scene) {
   scene.background = new T.Color(0xf9ecde)
@@ -152,7 +152,6 @@ export function createWorld(root, initial) {
     renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false)
   }
   function settle() {
-    stopLook()
     cancelAnimationFrame(frame)
     frame = 0
     rect = measure()
@@ -163,7 +162,6 @@ export function createWorld(root, initial) {
     root.classList.remove('travelling')
   }
   function move(next) {
-    stopLook()
     const origin = pose,
       destination = station(next)
     id = next
@@ -209,85 +207,31 @@ export function createWorld(root, initial) {
   }
 
   const ray = new T.Raycaster()
-  const cursor = new T.Vector2()
-  const look = new T.Vector2()
-  let lookFrame = 0,
-    lastLook = 0,
-    hoverPlan = null
-
-  function pick(plan, click = false) {
-    ray.setFromCamera(cursor, camera)
+  function pick(event) {
+    const plan = event.target.closest('.site-plan')
+    if (frame || id || context.isContextLost()) return
+    if (event.type === 'pointermove' && event.pointerType !== 'mouse') return
+    if (!plan || event.target.closest('a')) {
+      root.querySelector('.aimed')?.classList.remove('aimed')
+      return
+    }
+    const bounds = plan.getBoundingClientRect()
+    ray.setFromCamera(
+      {
+        x: ((event.clientX - bounds.left) * 2) / bounds.width - 1,
+        y: 1 - ((event.clientY - bounds.top) * 2) / bounds.height,
+      },
+      camera,
+    )
     let hit = ray.intersectObjects(scene.children)[0]?.object
     while (hit && hit.parent !== scene) hit = hit.parent
     const wing = hit?.name
-    if (click && wing) location.hash = wing
+    if (event.type === 'click' && wing) location.hash = wing
     plan.style.cursor = wing ? 'pointer' : ''
     for (const door of plan.querySelectorAll('.door'))
       door.classList.toggle('aimed', door.dataset.id === wing)
   }
-
-  // Keep this separate from a flight. Signs and raycasts stay live while
-  // orbiting, and a click starts the next flight from the displayed pose.
-  function stopLook() {
-    cancelAnimationFrame(lookFrame)
-    lookFrame = 0
-    hoverPlan = null
-    look.set(0, 0)
-    cursor.set(0, 0)
-  }
-  function follow(now) {
-    const dt = Math.max(0, now - lastLook)
-    lastLook = now
-    look.lerp(cursor, 1 - Math.exp(-dt / 105))
-    const done = look.distanceToSquared(cursor) < 0.000004
-    if (done) look.copy(cursor)
-    pose = overviewPose(look.x, look.y)
-    render()
-    if (hoverPlan) pick(hoverPlan)
-    lookFrame = done ? 0 : requestAnimationFrame(follow)
-  }
-  function scheduleLook() {
-    if (lookFrame) return
-    lastLook = performance.now()
-    lookFrame = requestAnimationFrame(follow)
-  }
-  function resetLook(event) {
-    if (event.type === 'pointerleave' && !event.target.matches('.site-plan')) return
-    if (frame || id || context.isContextLost()) return
-    hoverPlan = null
-    const plan = root.querySelector('.site-plan')
-    if (plan) plan.style.cursor = ''
-    root.querySelector('.aimed')?.classList.remove('aimed')
-    if (!lookFrame && !look.lengthSq()) return
-    cursor.set(0, 0)
-    if (reduced.matches) {
-      stopLook()
-      pose = station()
-      render()
-    } else scheduleLook()
-  }
-  function point(event) {
-    if (frame || id || context.isContextLost()) return
-    const plan = event.target.closest('.site-plan')
-    if (!plan) return
-    const link = event.target.closest('a')
-    const click = event.type === 'click'
-    if (!click && event.pointerType !== 'mouse') return
-    const bounds = plan.getBoundingClientRect()
-    cursor
-      .set(
-        ((event.clientX - bounds.left) * 2) / bounds.width - 1,
-        1 - ((event.clientY - bounds.top) * 2) / bounds.height,
-      )
-      .clampScalar(-1, 1)
-    hoverPlan = link ? null : plan
-    if (link) root.querySelector('.aimed')?.classList.remove('aimed')
-    if (click || reduced.matches) {
-      if (!link) pick(plan, click)
-    } else scheduleLook()
-  }
   function lost() {
-    stopLook()
     cancelAnimationFrame(frame)
     frame = 0
     root.classList.remove('has-world', 'travelling')
@@ -307,11 +251,8 @@ export function createWorld(root, initial) {
   ready()
   observer.observe(root)
   observer.observe(root.querySelector('main'))
-  root.addEventListener('pointermove', point)
-  root.addEventListener('click', point)
-  root.addEventListener('pointerleave', resetLook, true)
-  window.addEventListener('blur', resetLook)
-  reduced.addEventListener('change', resetLook)
+  root.addEventListener('pointermove', pick)
+  root.addEventListener('click', pick)
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', ready)
   return {
@@ -320,11 +261,8 @@ export function createWorld(root, initial) {
       disposed = true
       lost()
       observer.disconnect()
-      root.removeEventListener('pointermove', point)
-      root.removeEventListener('click', point)
-      root.removeEventListener('pointerleave', resetLook, true)
-      window.removeEventListener('blur', resetLook)
-      reduced.removeEventListener('change', resetLook)
+      root.removeEventListener('pointermove', pick)
+      root.removeEventListener('click', pick)
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', ready)
       const materials = new Set()

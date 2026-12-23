@@ -47,9 +47,9 @@ html:has(#xjn-muse) {
   gap: 12px;
   letter-spacing: 2px;
 }
-#xjn-muse .brand svg {
-  width: 32px;
-  color: var(--sun);
+#xjn-muse .brand img {
+  width: 34px;
+  height: auto;
 }
 #xjn-muse .mono {
   font: 11px/1.6 var(--mono);
@@ -149,12 +149,9 @@ html:has(#xjn-muse) {
 }
 #xjn-muse .site-plan {
   position: relative;
-  perspective: 1400px;
 }
 #xjn-muse .model {
   position: relative;
-  transform-style: preserve-3d;
-  transition: transform 0.55s ease-out;
 }
 #xjn-muse .wings {
   position: absolute;
@@ -179,7 +176,7 @@ html:has(#xjn-muse) {
   position: absolute;
   display: grid;
   place-items: center;
-  transform: translate(-50%, -100%) translateZ(18px);
+  transform: translate(-50%, -100%);
   padding-bottom: clamp(21px, 2.4cqw, 42px);
   white-space: nowrap;
 }
@@ -687,7 +684,7 @@ html:has(#xjn-muse) {
     font-size: 15px;
     gap: 6px;
   }
-  #xjn-muse .brand svg {
+  #xjn-muse .brand img {
     width: 25px;
   }
   #xjn-muse .foot {
@@ -716,20 +713,10 @@ html:has(#xjn-muse) {
     min-height: 44px;
   }
   #xjn-muse .door[data-id='time-machine'] {
-    margin-top: 2%;
+    margin-top: 4.75%;
   }
   #xjn-muse .door[data-id='lab'] {
-    margin-left: -4%;
-  }
-  #xjn-muse .door[data-id='unfinished'] {
-    margin-left: 1.5%;
-    margin-top: -3%;
-  }
-  #xjn-muse .door[data-id='playground'] {
-    margin-top: 3%;
-  }
-  #xjn-muse .door[data-id='window'] {
-    margin-top: 1%;
+    margin-left: -3%;
   }
   #xjn-muse .door .serial {
     display: none;

@@ -1,12 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <radialGradient id="g" cx="35%" cy="32%" r="68%">
-      <stop offset="0%" stop-color="#FFF6E8" />
-      <stop offset="45%" stop-color="#E8A86C" />
-      <stop offset="85%" stop-color="#4E89D1" />
-      <stop offset="100%" stop-color="#0B0D12" />
-    </radialGradient>
-  </defs>
-  <rect width="64" height="64" rx="12" fill="#0B0D12" />
-  <circle cx="32" cy="32" r="20" fill="url(#g)" opacity="0.95" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <rect width="16" height="16" rx="3" fill="#faecdc"/>
+  <path fill="#673823" d="m1 4 7-3 7 3v1H1zm1 2h2v6H2zm10 0h2v6h-2zm-11 7h14v1.5H1z"/>
+  <path stroke="#ad5025" d="M8 5v4"/>
+  <circle fill="#db501b" cx="8" cy="9" r="2.4"/>
 </svg>
