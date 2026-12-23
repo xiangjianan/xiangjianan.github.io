@@ -8,7 +8,7 @@
   "theme_color": "#F9ECDE",
   "icons": [
     {
-      "src": "/favicon.svg?v=portico",
+      "src": "/favicon.svg?v=observatory",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

@@ -1,19 +1,30 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { t } from '../data/locale'
+const props = defineProps({ fromLobby: Boolean })
+// Reserve both frames immediately, then stagger the game engines after takeoff.
+const gamesReady = ref(props.fromLobby ? 0 : 2)
+const timers = []
 const screen = ref(null)
 const solo = ref(0)
 const scale = ref(1)
 const loaded = ref({})
 let observer
 onMounted(() => {
+  if (props.fromLobby) {
+    timers.push(setTimeout(() => (gamesReady.value = 1), 360))
+    timers.push(setTimeout(() => (gamesReady.value = 2), 640))
+  }
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(([entry]) => {
     scale.value = entry.contentRect.width / 390
   })
   observer.observe(screen.value)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  timers.forEach(clearTimeout)
+  observer?.disconnect()
+})
 </script>
 <template>
   <h2 class="special-title">{{ t('One game, five years apart', '和五年前的自己一起开发游戏') }}</h2>
@@ -28,6 +39,7 @@ onBeforeUnmount(() => observer?.disconnect())
         </div>
         <div class="game-shell">
           <iframe
+            v-if="gamesReady >= 1"
             :class="{ loaded: loaded[2021] }"
             @load="loaded[2021] = true"
             title="2021 · 从 1 找到 100"
@@ -52,6 +64,7 @@ onBeforeUnmount(() => observer?.disconnect())
         </div>
         <div class="game-shell modern" ref="screen">
           <iframe
+            v-if="gamesReady >= 2"
             :class="{ loaded: loaded[2026] }"
             @load="loaded[2026] = true"
             title="2026 · 数一数噻"

@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <g fill="#69402a">
-    <path fill-rule="evenodd" d="M1 10 20 1l19 9v2H1zm9-1h20L20 4.5Z"/>
-    <path d="M3 13.5h34v2H3zM4 17h4l.5 14h-5zm7 0h3l.5 14h-4zm15 0h3l.5 14h-4zm6 0h4l.5 14h-5zM3 32.5h34V35H3zM1 36.5h38V39H1z"/>
-  </g>
-  <path stroke="#af6136" stroke-width="1.2" d="M20 15v7"/>
-  <circle fill="#d65020" cx="20" cy="23" r="4"/>
-</svg>

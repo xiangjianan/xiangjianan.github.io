@@ -16,6 +16,7 @@ import { afterEach, it, expect, vi } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import App from '../App.vue'
+import TimeMachine from '../components/TimeMachine.vue'
 import { setLocale } from '../data/locale'
 import { galleries } from '../data/galleries'
 enableAutoUnmount(afterEach)
@@ -229,6 +230,35 @@ it('keeps the lobby still while hovering over the illustrated plan', async () =>
   expect(wrapper.get('.model').element.style.transform).toBe('')
   await wrapper.get('.wings a').trigger('pointerenter')
   expect(wrapper.get('.door').classes()).toContain('lit')
+})
+
+it('reserves the game frames but staggers startup on the way from the lobby', async () => {
+  vi.useFakeTimers()
+  try {
+    const wrapper = mount(TimeMachine, { props: { fromLobby: true } })
+    expect(wrapper.findAll('.game-shell')).toHaveLength(2)
+    expect(wrapper.findAll('iframe')).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(450)
+    expect(wrapper.findAll('iframe')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.findAll('iframe')).toHaveLength(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each(wings)('starts gently and turns only toward %s from the lobby', (id) => {
+  const { at, duration } = flight(station(), station(id))
+  for (const key of ['pitch', 'yaw']) {
+    let previous = at(0)[key]
+    for (let ms = 16; ms <= duration; ms += 16) {
+      const angle = at(ms / duration)[key]
+      const direction = Math.sign(station(id)[key] - station()[key])
+      expect((angle - previous) * direction).toBeGreaterThanOrEqual(-1e-10)
+      expect((Math.abs(angle - previous) * 180) / Math.PI).toBeLessThan(ms === 16 ? 0.03 : 1.45)
+      previous = angle
+    }
+  }
 })
 
 it('passes side doors within the opening and stops at the clock tower entrance', () => {

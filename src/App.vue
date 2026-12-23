@@ -18,12 +18,17 @@ const museum = ref(null)
 const room = computed(() => galleries.find((g) => g.id === route.value))
 useMuseumCamera(museum, room)
 const seen = ref(new Set())
+const fromLobby = ref(false)
 function visit() {
   route.value = location.hash.slice(1)
   if (room.value) seen.value.add(room.value.id)
 }
 function navigate() {
   drawer.value = false
+  fromLobby.value =
+    !room.value &&
+    !!museum.value?.classList.contains('has-world') &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   visit()
   if (!archive.value) window.scrollTo({ top: 0, behavior: 'instant' })
 }
@@ -46,7 +51,7 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
     <canvas class="world" aria-hidden="true"></canvas>
     <header class="bar">
       <a class="brand" href="#museum">
-        <img src="/museum-mark.svg" width="34" height="34" alt="" />
+        <img src="/observatory.svg" width="34" height="34" alt="" />
         项佳男 <span class="mono wide">XIANG JIANAN</span>
       </a>
       <nav class="row">
@@ -75,7 +80,7 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
             ><ArrowRight aria-hidden="true" :stroke-width="1.7"
           /></a>
         </nav>
-        <TimeMachine v-if="room.games" />
+        <TimeMachine v-if="room.games" :from-lobby="fromLobby" />
         <template v-else>
           <div class="chamber">
             <img

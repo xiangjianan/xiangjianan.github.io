@@ -114,12 +114,16 @@ export function flight(start, end, incoming) {
   const path = new Path([position(start), ...points, position(end)])
   const length = path.getLength()
   const overview = start.lift || end.lift
+  const departing = start.lift === 1 && !end.lift
+  // A short acceleration ramp keeps the first frame from jumping ahead.
+  const progress = departing ? (t) => (22 * t - 1 + (1 - t) ** 22) / 21 : (t) => t
   const duration = overview
     ? 2180
     : Math.min(1100, 350 + length * 85) + 32 * length + Math.abs(start.yaw - end.yaw) * 105
   function sample(t) {
     if (t <= 0) return start
     if (t >= 1) return end
+    t = progress(t)
     const u = start.lift ? 1 - (1 - t) ** 3 : end.lift ? smooth(t) : easeOut(t)
     const { x, y, z } = path.getPointAt(u)
     let yaw = mix(start.yaw, end.yaw, u)
@@ -135,11 +139,20 @@ export function flight(start, end, incoming) {
       const low = start.lift ? end : start
       const far = start.lift ? start : end
       const k = start.lift ? u : 1 - u
-      const dx = low.x + 8 * Math.sin(low.yaw) - x
-      const dz = z - low.z + 8 * Math.cos(low.yaw)
-      const aim = smooth(Math.min(1, k * 3))
-      yaw = mix(far.yaw, Math.atan2(dx, dz), aim)
-      pitch = mix(far.pitch, Math.atan2(low.y - y, Math.hypot(dx, dz)), aim)
+      if (departing && end.x !== 0) {
+        // A fixed look-at point makes the camera pitch back up under the
+        // bridges. Turn once, easing into the side aisle as it comes into view.
+        const turn = end.x < 0 ? t * t * (2 - t) : t
+        yaw = mix(start.yaw, end.yaw, smooth(turn))
+        const level = end.y > eye ? easeOut(t) : t
+        pitch = mix(start.pitch, end.pitch, smooth(level))
+      } else {
+        const dx = low.x + 8 * Math.sin(low.yaw) - x
+        const dz = z - low.z + 8 * Math.cos(low.yaw)
+        const aim = departing ? 1 - (1 - t) ** 5 : smooth(Math.min(1, k * 3))
+        yaw = mix(far.yaw, Math.atan2(dx, dz), aim)
+        pitch = mix(far.pitch, Math.atan2(low.y - y, Math.hypot(dx, dz)), aim)
+      }
       lens = mix(far.lens, low.lens, k / (1 + 3 * (1 - k)))
     }
     return {
@@ -153,7 +166,7 @@ export function flight(start, end, incoming) {
       lift: mix(start.lift, end.lift, u),
     }
   }
-  if (!incoming) return { at: sample, length, duration }
+  if (!incoming) return { at: sample, length, duration, progress }
 
   // Match the velocity of the last rendered frame on a rapid second click.
   // The correction and its first two derivatives vanish at the join.
@@ -173,5 +186,5 @@ export function flight(start, end, incoming) {
     }
     return p
   }
-  return { at, length, duration }
+  return { at, length, duration, progress }
 }

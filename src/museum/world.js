@@ -175,16 +175,24 @@ export function createWorld(root, initial) {
     // for the entire flight, then resolve the full-resolution still in settle.
     const w = Math.max(start.w, end.w)
     const h = Math.max(start.h, end.h)
-    resize(w, h, Math.min(devicePixelRatio, 2, Math.sqrt(2300000 / (w * h))))
-    const { at, duration } = flight(origin, destination, frame ? velocity : null)
+    // Reuse a retina lobby buffer when it already covers the destination.
+    const departing = !frame && origin.lift === 1 && !!next
+    const reuse =
+      departing &&
+      canvas.width >= w &&
+      canvas.height >= h &&
+      canvas.width * canvas.height <= 2500000
+    if (!reuse) resize(w, h, Math.min(devicePixelRatio, 2, Math.sqrt(2300000 / (w * h))))
+    const { at, duration, progress } = flight(origin, destination, frame ? velocity : null)
     const initialOpacity = plateOpacity,
       finalOpacity = targetOpacity()
-    const time = performance.now()
+    let time = departing ? null : performance.now()
     let lastTime = time
     function step(now) {
+      if (time === null) time = lastTime = now
       const t = Math.max(0, now - time) / duration
       if (t >= 1 || reduced.matches) return settle()
-      rect = interpolate(start, end, easeOut(t))
+      rect = interpolate(start, end, easeOut(progress(t)))
       if (initialOpacity !== finalOpacity) {
         const fade =
           finalOpacity === 0
@@ -203,7 +211,7 @@ export function createWorld(root, initial) {
       frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
-    render()
+    if (!reuse) render()
   }
 
   const ray = new T.Raycaster()
