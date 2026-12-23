@@ -1,5 +1,15 @@
 import { alignGamePlates, projectFrame } from '../museum/world'
-import { PerspectiveCamera, Scene, Vector3, Raycaster, Texture, TextureLoader } from 'three'
+import {
+  Group,
+  BoxGeometry,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  Raycaster,
+  Texture,
+  TextureLoader,
+} from 'three'
+import { buildingVolume } from '../museum/occlusion'
 import { buildMuseum } from '../museum/architecture'
 import { rooms, doorway, eye, position, station, flight, wings } from '../museum/route'
 import { afterEach, it, expect, vi } from 'vitest'
@@ -44,17 +54,33 @@ it('reveals the two playable pages independently after each one loads', async ()
 })
 
 function museumScene() {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-    putImageData: vi.fn(),
-    fillRect: vi.fn(),
-  })
   vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture())
   const scene = new Scene()
   buildMuseum(scene, () => {})
   scene.updateMatrixWorld()
   return scene
 }
+
+it('places occluders in the rotated gallery and leaves the aisle in daylight', () => {
+  const volume = buildingVolume()
+  const wing = new Group()
+  wing.position.set(-12, 5, 4)
+  wing.rotation.y = Math.PI / 2
+  wing.updateMatrix()
+  volume.add(new BoxGeometry(2, 2, 1).translate(0, 1, 3), wing)
+  const { data, width, height } = volume.texture.image
+  function sample(x, y, z) {
+    const col = Math.floor((x * volume.scale.x + 0.5) * width)
+    const row = Math.floor((y + 3) * volume.scale.y * height)
+    const slice = Math.floor((z * volume.scale.z + 0.5) * width)
+    return data[(slice * height + row) * width + col]
+  }
+  expect(sample(-9, 6, 4)).toBe(255)
+  expect(sample(-9, 6, 4.8)).toBe(255)
+  expect(sample(-8, 6, 4)).toBe(0)
+  expect(sample(0, 1, 3)).toBe(0)
+  volume.texture.dispose()
+})
 
 it('anchors the four exhibit links to their wooden frames on desktop and mobile', () => {
   const scene = museumScene()

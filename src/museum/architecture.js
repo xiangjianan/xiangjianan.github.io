@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { buildingVolume } from './occlusion'
+import { galleryMaterial, surface } from './surfaces'
 import { rooms, wings, doorway } from './route'
 import { galleries } from '../data/galleries'
 
@@ -7,32 +10,18 @@ const cream = 0xf4dabb,
   chalk = 0xffefd5,
   ochre = 0xd99e69,
   clay = 0xc85631,
-  scarlet = 0xf04512,
+  scarlet = 0xe34612,
   bronze = 0x644630,
   gold = 0xd6a04a,
   green = 0x435332
 const pi = Math.PI
-function grain(tiled = false) {
-  const c = document.createElement('canvas')
-  c.width = c.height = 256
-  const ctx = c.getContext('2d')
-  const pixels = ctx.createImageData(256, 256)
-  for (let p = 0; p < pixels.data.length; p += 4) {
-    const l = 236 + Math.random() * 19
-    pixels.data.set([l, l, l, 255], p)
-  }
-  ctx.putImageData(pixels, 0, 0)
-  if (tiled) {
-    // Put the joints into the mipmapped surface. Separate narrow strips
-    // would shimmer as they shrink below one screen pixel.
-    ctx.fillStyle = '#cabbad'
-    ctx.fillRect(0, 0, 3, 256)
-    ctx.fillRect(0, 0, 256, 3)
-  }
-  const tex = new T.CanvasTexture(c)
-  tex.anisotropy = 8
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  return tex
+function finishFor(color) {
+  if (color === cream || color === chalk) return surface.stone
+  if (color === clay) return surface.plaster
+  if (color === gold) return surface.brass
+  if (color === bronze || color === 0xa46736) return surface.wood
+  if (color === green) return surface.leaves
+  return surface.paint
 }
 
 // One continuous frame per print. The opening follows the preview when
@@ -90,7 +79,8 @@ function gameFrame(w, h) {
 // Bake the static stonework of each wing into one vertex-coloured mesh.
 // Only the display images need separate materials.
 export function buildMuseum(scene, invalidate) {
-  const stone = new T.MeshLambertMaterial({ vertexColors: true, map: grain() })
+  const volume = buildingVolume()
+  const stone = galleryMaterial(volume)
   const loader = new T.TextureLoader()
   const paint = new T.Color()
 
@@ -98,32 +88,55 @@ export function buildMuseum(scene, invalidate) {
     wing,
     seed = 1987
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  function solid(geometry, x, y, z, color, rx = 0, ry = 0, rz = 0) {
+  function solid(geometry, x, y, z, color, rx = 0, ry = 0, rz = 0, kind = finishFor(color)) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
     g.rotateX(rx).rotateZ(rz).rotateY(ry).translate(x, y, z)
+    // Avoid filling the empty space inside arches, rings and slanted braces.
+    g.userData.occluder = geometry instanceof T.BoxGeometry && !rz && !rx && !ry
     paint.set(color)
     const pos = g.attributes.position
     const rgb = new Float32Array(pos.count * 3)
     for (let i = 0; i < pos.count; i++) {
-      const ao = 0.76 + 0.24 * Math.min(1, Math.max(0, pos.getY(i) / 1.15))
+      const ao =
+        kind === surface.tile ? 1 : 0.78 + 0.22 * Math.min(1, Math.max(0, pos.getY(i) / 1.15))
       rgb[i * 3] = paint.r * ao
       rgb[i * 3 + 1] = paint.g * ao
       rgb[i * 3 + 2] = paint.b * ao
     }
     g.setAttribute('color', new T.BufferAttribute(rgb, 3))
+    g.setAttribute('finishKind', new T.BufferAttribute(new Uint8Array(pos.count).fill(kind), 1))
     pieces.push(g)
     return g
   }
-  function box(x, y, z, w, h, d, c, ry = 0, rz = 0) {
-    return solid(new T.BoxGeometry(w, h, d), x, y, z, c, 0, ry, rz)
+  function box(x, y, z, w, h, d, c, ry = 0, rz = 0, kind) {
+    const bevel = kind === surface.book ? 0 : Math.min(w, h, d)
+    const shape =
+      bevel > 0.1 && Math.max(w, h, d) > 0.45
+        ? new RoundedBoxGeometry(w, h, d, 1, Math.min(0.032, bevel * 0.12))
+        : new T.BoxGeometry(w, h, d)
+    return solid(shape, x, y, z, c, 0, ry, rz, kind)
   }
   function cylinder(x, y, z, r, h, c, top = r, tilt = 0) {
     solid(new T.CylinderGeometry(top, r, h, 24), x, y, z, c, 0, 0, tilt)
   }
-  function ball(x, y, z, r, c, sx = 1, sy = 1) {
-    solid(new T.SphereGeometry(r, 24, 16).scale(sx, sy, sx), x, y, z, c)
+  function ball(x, y, z, r, c, sx = 1, sy = 1, kind = finishFor(c)) {
+    const sphere = r > 0.6 ? new T.SphereGeometry(r, 40, 24) : new T.SphereGeometry(r, 16, 12)
+    solid(
+      sphere.scale(sx, sy, sx),
+      x,
+      y,
+      z,
+      c,
+      0,
+      0,
+      0,
+      c === chalk || c === scarlet ? surface.plaster : kind,
+    )
   }
   function finish() {
+    // Wait until the side colonnades have been turned into place.
+    wing.updateMatrix()
+    for (const g of pieces) if (g.userData.occluder) volume.add(g, wing)
     const mesh = new T.Mesh(mergeGeometries(pieces), stone)
     mesh.castShadow = mesh.receiveShadow = true
     wing.add(mesh)
@@ -132,22 +145,36 @@ export function buildMuseum(scene, invalidate) {
   function tree(x, z, h, base = 0) {
     const height = h - base
     cylinder(x, base + 0.52, z, 0.1, 1.1, bronze)
-    for (let j = 0; j < 6; j++) {
-      const t = j / 5
-      const shape = new T.SphereGeometry(1, 14, 10)
-      const positions = shape.attributes.position
-      for (let i = 0; i < positions.count; i++) {
-        const r = 1 + 0.14 * Math.sin(positions.getX(i) * 22 + j) * Math.cos(positions.getY(i) * 21)
-        positions.setX(i, positions.getX(i) * r)
-        positions.setZ(i, positions.getZ(i) * r)
-      }
-      const w = height * (0.096 - 0.065 * t)
+    // Narrow cypresses with a dark core, irregular whorls and finer tips.
+    const crown = height * 0.89
+    solid(
+      new T.SphereGeometry(1, 12, 12).scale(0.067 * height, 0.5 * crown, 0.067 * height),
+      x,
+      base + height - 0.5 * crown,
+      z,
+      0x2d3919,
+      0,
+      0,
+      0,
+      surface.leaves,
+    )
+    for (let i = 0; i < 94; i++) {
+      const t = i / 94
+      const angle = i * 2.4 + random() * 0.44
+      const radius = height * (0.047 + random() * 0.03) * (1 - 0.72 * t) * Math.min(1, 0.48 + 5 * t)
+      const w = height * (0.027 + 0.027 * random()) * (1 - 0.56 * t)
+      const g = new T.IcosahedronGeometry(1, 0).scale(w, w * (2 + random() * 1.8), w)
+      const tone = [0x38471e, 0x4a5527, 0x5a642b, 0x737535][Math.floor(random() * 2.8 + t)]
       solid(
-        shape.scale(w, height * 0.225, w),
-        x + 0.06 * Math.sin(j),
-        base + height * (0.32 + 0.46 * t),
-        z,
-        green + j * 0x040400,
+        g,
+        x + radius * Math.cos(angle),
+        base + height * (0.17 + 0.78 * t),
+        z + radius * Math.sin(angle),
+        tone,
+        0,
+        -angle,
+        0.18,
+        surface.leaves,
       )
     }
   }
@@ -190,7 +217,27 @@ export function buildMuseum(scene, invalidate) {
       z - depth / 2,
       c,
     )
-    solid(new T.TorusGeometry(r + 0.11, 0.055, 6, 42, pi), x, base, z + depth / 2, c)
+    // Projecting stone band, jointed into radial voussoirs.
+    if (r > 1.3) {
+      const count = r > 2.5 ? 23 : 15
+      for (let i = 0; i < count; i++) {
+        const start = (i * pi) / count
+        const key = i === (count - 1) / 2
+        const width = key ? 0.26 : 0.205
+        solid(
+          new T.RingGeometry(r + 0.006, r + width, 4, 1, start + 0.003, pi / count - 0.006),
+          x,
+          base,
+          z + depth / 2 + (key ? 0.035 : 0.012),
+          c === clay ? 0xdd6236 : 0xffe6c5,
+          0,
+          0,
+          0,
+          surface.plaster,
+        )
+      }
+    }
+    solid(new T.TorusGeometry(r + 0.045, 0.037, 8, 56, pi), x, base, z + depth / 2, c)
     box(x, base + h, z, r * 2 + 0.69, 0.135, depth + 0.17, c)
   }
   function picture(url, x, y, z, w, h) {
@@ -208,29 +255,46 @@ export function buildMuseum(scene, invalidate) {
     return mesh
   }
   function bookcase(s) {
-    box(s * 3.8, 1.85, 0.72, 1.68, 3.7, 0.38, bronze)
+    const x = s * 3.8
+    box(x, 1.85, 0.69, 1.68, 3.7, 0.3, 0x432416)
+    for (const side of [-1, 1]) {
+      box(x + side * 0.817, 1.85, 1, 0.076, 3.7, 0.45, bronze)
+      box(x + side * 0.817, 1.85, 1.23, 0.024, 3.7, 0.015, ochre)
+    }
+    box(x, 3.74, 0.97, 1.83, 0.11, 0.6, bronze)
+    const covers = [0xa46132, 0x3b4d42, 0x89372a, 0x724124, 0xb69b74, 0x4f3426, 0x304044]
     for (let i = 0; i <= 7; i++) {
-      box(s * 3.8, 0.15 + i * 0.5, 0.95, 1.76, 0.065, 0.47, 0x986036)
+      const y = 0.15 + i * 0.5
+      box(x, y, 0.95, 1.76, 0.065, 0.56, 0x90542f, 0, 0, surface.wood)
       if (i === 7) break
-      for (let b = 0; b < 13; b++) {
-        const h = 0.22 + 0.22 * random()
+      let start = -0.76
+      while (start < 0.68) {
+        const w = 0.048 + random() * 0.073
+        const h = 0.27 + random() * 0.15
+        const c = covers[Math.floor(random() * covers.length)]
         box(
-          s * 3.8 - 0.7 + b * 0.115,
-          0.19 + i * 0.5 + h / 2,
-          1,
-          0.09,
+          x + start + w / 2,
+          y + 0.033 + h / 2,
+          0.99 + random() * 0.035,
+          w,
           h,
-          0.28,
-          [ochre, bronze, cream, green, clay][Math.floor(random() * 5)],
+          0.305,
+          c,
+          0,
+          0,
+          surface.book,
         )
+        start += w + 0.006 + random() * 0.007
       }
     }
   }
   function sculpture(s) {
     const x = 3.52 * s
     box(x, 0.58, 1.46, 1, 1.16, 1, chalk)
-    if (s < 0) solid(new T.TorusGeometry(0.68, 0.22, 12, 44), x, 2.06, 1.46, clay, 0, 0.45)
-    else ball(x, 1.87, 1.46, 0.7, chalk)
+    box(x, 1.17, 1.46, 1.03, 0.042, 1.03, bronze)
+    cylinder(x, 1.198, 1.46, 0.31, 0.035, gold)
+    if (s < 0) solid(new T.TorusGeometry(0.68, 0.22, 24, 68), x, 2.1, 1.46, clay, 0, 0.45)
+    else ball(x, 1.9, 1.46, 0.7, chalk)
   }
   function telescope() {
     const x = -3.24
@@ -249,6 +313,12 @@ export function buildMuseum(scene, invalidate) {
         undefined,
         -1.05,
       )
+    cylinder(x + 0.795, 2.588, 1.63, 0.173, 0.021, 0x211914, undefined, -1.05)
+    cylinder(x + 0.73, 2.55, 1.63, 0.214, 0.034, gold, undefined, -1.05)
+    cylinder(x - 0.84, 1.65, 1.63, 0.065, 0.21, 0x38271c, undefined, -1.05)
+    for (const y of [1.65, 1.84, 1.96]) cylinder(x, y, 1.63, 0.146, 0.04, gold)
+    cylinder(3.44, 1.53, 1.55, 0.55, 0.08, bronze)
+    cylinder(3.44, 1.56, 1.55, 0.48, 0.04, gold)
     cylinder(3.44, 0.75, 1.55, 0.51, 1.5, cream)
     for (let i = 0; i < 4; i++)
       solid(new T.TorusGeometry(0.7, 0.022, 5, 36), 3.44, 2.26, 1.55, gold, 0.32 * i, 0.52 * i, 0.3)
@@ -262,7 +332,16 @@ export function buildMuseum(scene, invalidate) {
         for (const z of [1.9, 2.6]) box(x, 0.46, z, 0.09, 0.92, 0.09, bronze)
       box(-2.65, 1, 2.31, 0.64, 0.04, 0.41, chalk, 0.22)
       cylinder(-3.3, 1.37, 2.28, 0.04, 0.76, bronze)
-      cylinder(-3.3, 1.78, 2.28, 0.29, 0.3, gold, 0.08)
+      cylinder(-3.3, 1.006, 2.28, 0.187, 0.05, bronze, 0.16)
+      cylinder(-3.3, 1.035, 2.28, 0.14, 0.015, gold)
+      cylinder(-3.3, 1.78, 2.28, 0.29, 0.3, 0xffd392, 0.08)
+      cylinder(-3.3, 1.63, 2.28, 0.294, 0.024, gold)
+      ball(-3.3, 1.62, 2.28, 0.075, 0xffffcc)
+      const lamp = new T.PointLight(0xffbd6c, 1.65, 1.68)
+      lamp.position.set(-3.3, 1.55, 2.28)
+      wing.add(lamp)
+      box(-2.65, 1.035, 2.34, 0.46, 0.016, 0.018, bronze, -0.27)
+      cylinder(-3.3, 1.954, 2.28, 0.035, 0.05, gold)
     } else if (id === 'lab') {
       telescope()
       // Observatory drum and ribbed copper-trimmed dome above the laboratory.
@@ -272,9 +351,54 @@ export function buildMuseum(scene, invalidate) {
         const a = (i * pi) / 8
         box(3.23 * Math.sin(a), 6.39, 3.42 + 3.23 * Math.cos(a), 0.42, 1.1, 0.1, bronze, a)
       }
-      solid(new T.SphereGeometry(3.24, 48, 24, 0, pi * 2, 0, pi / 2), 0, 7.38, 3.42, chalk)
-      for (let i = 0; i < 9; i++)
-        solid(new T.TorusGeometry(3.25, 0.032, 5, 40, pi), 0, 7.38, 3.42, ochre, 0, (i * pi) / 9)
+      // The viewing slit looks across the plaza. Recess the dark interior
+      // and build an actual instrument behind the opening.
+      const slit = pi * 0.26
+      solid(
+        new T.SphereGeometry(3.24, 52, 22, slit, pi * 2 - slit, 0, pi / 2),
+        0,
+        7.38,
+        3.42,
+        chalk,
+        0,
+        0,
+        0,
+        surface.plaster,
+      )
+      solid(new T.SphereGeometry(2.74, 32, 12, 0, pi * 2, 0, pi / 2), 0, 7.38, 3.42, 0x412515)
+      for (let i = 0; i <= 16; i++) {
+        const angle = pi - slit - (i * (pi * 2 - slit)) / 16
+        solid(
+          new T.TorusGeometry(3.25, i === 0 || i === 16 ? 0.078 : 0.031, 6, 32, pi / 2),
+          0,
+          7.38,
+          3.42,
+          ochre,
+          0,
+          -angle,
+        )
+      }
+      cylinder(-2.76, 8.13, 4.53, 0.055, 1.22, bronze)
+      solid(
+        new T.CylinderGeometry(0.19, 0.115, 1.64, 24),
+        -2.79,
+        8.71,
+        4.57,
+        gold,
+        0,
+        slit / 2,
+        1.02,
+      )
+      solid(
+        new T.CylinderGeometry(0.212, 0.212, 0.13, 24),
+        -3.38,
+        9.1,
+        4.83,
+        bronze,
+        0,
+        slit / 2,
+        1.02,
+      )
       cylinder(0, 7.4, 3.42, 3.37, 0.15, bronze)
       cylinder(0, 7.57, 3.42, 3.35, 0.15, chalk)
       cylinder(0, 10.65, 3.42, 0.29, 0.12, bronze)
@@ -320,17 +444,7 @@ export function buildMuseum(scene, invalidate) {
     } else if (id === 'window') {
       for (const s of [-1, 1]) {
         box(s * 3, 0.08, 2.1, 2.1, 0.16, 3.8, cream)
-        box(s * 3, 0.17, 2.1, 1.91, 0.025, 3.58, 0x5cabaa)
-        for (let i = 0; i < 32; i++)
-          box(
-            s * 3 + random() * 1.4 - 0.7,
-            0.19,
-            0.4 + random() * 3.38,
-            0.06 + random() * 0.44,
-            0.008,
-            0.021,
-            0xb2e2d2,
-          )
+        box(s * 3, 0.17, 2.1, 1.91, 0.025, 3.58, 0x479d93, 0, 0, surface.water)
       }
       box(0, 5.67, 4.24, 11, 0.44, 9.35, cream)
       pool(0, 5.91, 4.24, 10.7, 9)
@@ -344,7 +458,9 @@ export function buildMuseum(scene, invalidate) {
       }
       arch(0, doorway, 7.61, 3.24, 4.29, clay, 2.94)
       box(0, 12.18, doorway, 5.8, 0.61, 3.03, clay)
-      cylinder(0, 9.05, doorway, 0.035, 3.65, bronze)
+      cylinder(0, 9.93, doorway, 0.034, 2.18, bronze)
+      cylinder(0, 8.9, doorway, 0.156, 0.14, gold, 0.108)
+      cylinder(0, 8.98, doorway, 0.076, 0.11, bronze)
       ball(0, 7.23, doorway, 1.65, scarlet)
     }
   }
@@ -358,10 +474,11 @@ export function buildMuseum(scene, invalidate) {
     const color = id === 'playground' ? clay : cream
     // End the foundation at the underside of the stone finish, never at its top.
     if (y > 0) box(0, -(y + 0.2) / 2, 4.07, 11, y - 0.2, 10.3, cream)
-    box(0, -0.1, 4.07, 11, 0.2, 10.35, chalk)
+    box(0, -0.1, 4.07, 11, 0.2, 10.35, chalk, 0, 0, surface.tile)
     box(0, 2.87, -0.25, 10.93, 5.74, 0.5, cream)
     box(0, 5.73, -0.15, 11.1, 0.18, 0.96, chalk)
     if (id !== 'time-machine') {
+      const entry = galleries.find((g) => g.id === id)
       const mural = picture('./architecture/' + id + '.webp', 0, 2.84, 0.01, 10.82, 5.68)
       // Reflect the eastern arcade so the real telescope stands alone.
       if (id === 'lab') {
@@ -374,18 +491,19 @@ export function buildMuseum(scene, invalidate) {
         west.position.x = -2.705
         wing.add(west)
       }
-      box(0, 2.7, 0.26, 5.1, 5.4, 0.52, chalk)
+      const framed = entry.works?.length && entry.cover
+      box(0, 2.7, 0.26, 5.1, 5.4, 0.52, chalk, 0, 0, framed ? surface.wall : surface.plaster)
       box(0, 5.32, 0.32, 5.28, 0.16, 0.62, cream)
       box(0, 5.45, 0.32, 5.38, 0.12, 0.7, chalk)
       box(0, 0.1, 0.57, 5.17, 0.2, 0.14, cream)
-      const entry = galleries.find((g) => g.id === id)
       if (entry.drafts) {
         for (const s of [-1, 1]) {
           box(s * 1.01, 2.65, 0.61, 1.81, 2.31, 0.16, bronze)
           picture('./plates/sketch-' + (s === 1 ? 2 : 1) + '.svg', s * 1.01, 2.65, 0.7, 1.71, 2.21)
         }
       }
-      if (entry.works?.length && entry.cover) {
+      if (framed) {
+        box(0, 2.65, 0.688, 3.846, 2.463, 0.019, gold)
         const frame = box(0, 2.65, 0.61, 3.92, 2.55, 0.16, bronze)
         frame.computeBoundingBox()
         wing.userData.frame = frame.boundingBox
@@ -393,7 +511,7 @@ export function buildMuseum(scene, invalidate) {
         picture('./plates/' + entry.cover + '.jpg', 0, 2.65, 0.72, 3.62, 2.26)
       }
     } else {
-      box(0, 3.72, 0.2, 8, 7.44, 0.4, chalk)
+      box(0, 3.72, 0.2, 8, 7.44, 0.4, chalk, 0, 0, surface.plaster)
       for (const s of [-1, 1]) {
         for (let i = 0; i < 9; i++) box(3.58 * s, i * 0.82 + 0.34, 0.43, 0.036, 0.6, 0.1, gold)
       }
@@ -464,21 +582,10 @@ export function buildMuseum(scene, invalidate) {
   }
 
   function pool(x, y, z, w, d) {
-    box(x, y, z, w, 0.12, d, 0x5b9d96)
+    box(x, y, z, w, 0.12, d, 0x388980, 0, 0, surface.water)
     for (const s of [-1, 1]) {
       box(x + (s * w) / 2, y + 0.08, z, 0.27, 0.38, d + 0.26, chalk)
       box(x, y + 0.08, z + (s * d) / 2, w, 0.38, 0.27, chalk)
-    }
-    for (let i = 0; i < 130; i++) {
-      box(
-        x + (random() - 0.5) * (w - 0.9),
-        y + 0.067,
-        z + (random() - 0.5) * (d - 0.45),
-        0.07 + random() * 0.62,
-        0.01,
-        0.035,
-        i % 3 ? 0x95c7b6 : 0x447e79,
-      )
     }
   }
   function stairs(x, z, width, length, bottom, top, count) {
@@ -521,16 +628,7 @@ export function buildMuseum(scene, invalidate) {
   box(0, -1.43, -2.15, 39.5, 2.6, 35.75, cream)
   box(0, -2.67, -1.45, 40, 0.36, 37.72, chalk)
   box(0, -0.17, -1.44, 39.63, 0.24, 37.55, chalk)
-  const pavement = grain(true)
-  pavement.repeat.set(26, 25)
-  const tiles = new T.Mesh(
-    new T.PlaneGeometry(39.63, 37.55),
-    new T.MeshLambertMaterial({ map: pavement, color: 0xecd9c2 }),
-  )
-  tiles.rotation.x = -pi / 2
-  tiles.position.set(0, -0.012, -1.44)
-  tiles.receiveShadow = true
-  wing.add(tiles)
+  solid(new T.PlaneGeometry(39.63, 37.55), 0, -0.012, -1.44, 0xecd9c2, -pi / 2, 0, 0, surface.tile)
   box(0, -1.33, 15.8, 39.52, 2.48, 0.38, ochre)
   for (let i = 0; i < 14; i++) {
     const x = -18.18 + i * 2.8
@@ -580,6 +678,7 @@ export function buildMuseum(scene, invalidate) {
       green + Math.floor(random() * 8) * 0x060600,
       1,
       0.78,
+      surface.leaves,
     )
   for (let i = 0; i < 3; i++) tree(-7.15 + i * 1.01, 15.22, 4.47 + random() * 2, 0.7)
   pool(12.45, 0.08, 14.37, 9.68, 2.78)

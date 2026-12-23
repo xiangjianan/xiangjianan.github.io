@@ -4,8 +4,8 @@ import { rooms, position, station, flight, easeOut } from './route'
 
 function lighting(scene) {
   scene.background = new T.Color(0xf9ecde)
-  scene.add(new T.HemisphereLight(0xfff7f4, 0xffdfcb, 1.69))
-  const sun = new T.DirectionalLight(0xfff6ed, 2.74)
+  scene.add(new T.HemisphereLight(0xfff7f5, 0xffd5b6, 1.32))
+  const sun = new T.DirectionalLight(0xfff2df, 3.16)
   sun.position.set(-22, 37, 31)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -32, right: 32, bottom: -30, top: 33, near: 1, far: 90 })
@@ -14,6 +14,10 @@ function lighting(scene) {
   sun.shadow.normalBias = 0.022
   sun.shadow.bias = -0.00018
   scene.add(sun)
+  // Skylight reaches the shaded objects from the open courtyard.
+  const skylight = new T.DirectionalLight(0xfff7ee, 0.72)
+  skylight.position.set(12, 18, 4)
+  scene.add(skylight)
 }
 
 function interpolate(start, end, t) {
@@ -167,7 +171,11 @@ export function createWorld(root, initial) {
       end = measure()
     cancelAnimationFrame(frame)
     root.classList.add('travelling')
-    resize(Math.max(start.w, end.w), Math.max(start.h, end.h), Math.min(devicePixelRatio, 2))
+    // Limit overdraw on retina screens during travel. Hold the same buffer
+    // for the entire flight, then resolve the full-resolution still in settle.
+    const w = Math.max(start.w, end.w)
+    const h = Math.max(start.h, end.h)
+    resize(w, h, Math.min(devicePixelRatio, 2, Math.sqrt(2300000 / (w * h))))
     const { at, duration } = flight(origin, destination, frame ? velocity : null)
     const initialOpacity = plateOpacity,
       finalOpacity = targetOpacity()
