@@ -1,93 +1,177 @@
-// Metres from the centre of the court. The camera stops just inside each arch.
-export const arcade = 10.5
-export const wall = 19
-const viewingLine = 12
-const court = 5.3
-export const wings = ['playground', 'studio', 'lab', 'time-machine', 'unfinished', 'window']
-export const angle = (id) => ((wings.indexOf(id) - 2.5) * 32 * Math.PI) / 180
+import { Vector3, Curve } from 'three'
+// Metres, with the origin on the central stair axis. Positive Z faces the visitor.
+// Every room shares the same local coordinates for its door and display wall.
+export const doorway = 8.5
+export const eye = 2.65
+export const rooms = {
+  playground: { x: -18.5, y: 0, z: 7.6, side: -1, pin: [-12.8, 2.7, 10] },
+  studio: { x: -18.5, y: 5.45, z: -3.4, side: -1, pin: [-13.2, 8, -2.6] },
+  lab: { x: -18.5, y: 9.45, z: -14.4, side: -1, pin: [-14.6, 12.6, -13.4] },
+  'time-machine': { x: 0, y: 6, z: -13, side: 0, pin: [0, 6.15, -2.32] },
+  unfinished: { x: 18.5, y: 5.45, z: -3.4, side: 1, pin: [13.5, 9.78, -4.7] },
+  window: { x: 18.5, y: 0, z: 7.6, side: 1, pin: [13, 3, 9] },
+}
+export const wings = Object.keys(rooms)
 const mix = (a, b, t) => a + (b - a) * t
-function phase(t, a, b) {
-  const f = Math.min(1, Math.max(0, (t - a) / (b - a)))
-  return f * f * (3 - 2 * f)
-}
-
-export function radial(a, r) {
-  return [Math.sin(a) * r, -Math.cos(a) * r]
-}
+const sideView = 10.32
+const gateView = -2.35
+const smooth = (t) => t * t * (3 - 2 * t)
+export const easeOut = (t) => 1 - (1 - t) ** 2
 
 export function station(id) {
   if (!id)
-    return { heading: 0, radius: 0, lift: 1, y: 31, yaw: 0, pitch: -0.6, lens: 55 / 51, crop: 0 }
-  const games = id === 'time-machine'
+    return { x: 24, y: 35.1, z: 91, yaw: -0.275, pitch: -0.315, lens: 0.549, crop: 0, lift: 1 }
+  const { x, y, z, side } = rooms[id]
+  // Stand close to the threshold so adjacent galleries share a shallow arc.
+  // Match the projected width of the picture or the two playable screens.
+  const depth = side ? Math.abs(x) - sideView : gateView - z
+  const plate = side ? 0.72 : 0.55
+  const width = ((side ? 12.4 : 12) * (7 - plate)) / 7
   return {
-    heading: angle(id),
-    radius: viewingLine,
-    lift: 0,
-    y: 2.65,
-    yaw: angle(id),
+    x: side * sideView,
+    y: y + eye,
+    z: side ? z : gateView,
+    yaw: (side * Math.PI) / 2,
     pitch: 0,
-    lens: (games ? 12 : 12.4) / (wall - viewingLine),
-    crop: games ? 0 : 1,
-  }
-}
-
-export function position(p) {
-  const [x, z] = radial(p.heading, p.radius)
-  return [x, p.y, z + 35 * p.lift]
-}
-
-// Follow the doorway as the aerial view descends. In reverse the camera
-// rises on the same path, starting from the current bearing in the court.
-function descend(high, low, t) {
-  const drop = phase(t, 0, 0.69)
-  const lift = high.lift * (1 - drop)
-  const heading = mix(high.radius ? high.heading : low.heading, low.heading, phase(t, 0, 0.66))
-  const inside = phase(t, 0.57, 1)
-  const bend = Math.min(court, low.radius)
-  const radius = mix(high.radius, bend, drop) + (low.radius - bend) * inside
-  const y = mix(high.y, 2.3, drop) + (low.y - 2.3) * inside
-  const [x, , z] = position({ heading, radius, lift, y })
-  const [tx, tz] = radial(low.heading, 15)
-  const aim = phase(t, 0, 0.56)
-  return {
-    heading,
-    radius,
-    lift,
-    y,
-    yaw: mix(mix(high.yaw, Math.atan2(tx - x, z - tz), aim), low.yaw, inside),
-    pitch: mix(
-      mix(high.pitch, Math.atan2(2.3 - y, Math.hypot(tx - x, tz - z)), aim),
-      low.pitch,
-      inside,
-    ),
-    lens: mix(high.lens, low.lens, phase(t, 0.1, 0.82)),
-    crop: mix(high.crop, low.crop, inside),
-  }
-}
-
-// Start from the rendered pose even after a second click. Retreat through
-// the current arch first and change bearing only clear of the colonnade.
-export function travel(start, end, t) {
-  if (t <= 0) return start
-  if (t >= 1) return end
-  if (end.lift && start.lift) {
-    return Object.fromEntries(
-      Object.keys(start).map((k) => [k, mix(start[k], end[k], phase(t, 0, 1))]),
-    )
-  }
-  if (end.lift) return descend(end, start, 1 - t)
-  if (start.lift) return descend(start, end, t)
-  const leave = phase(t, 0, 0.42)
-  const enter = phase(t, 0.58, 1)
-  const arc = Math.sin(t * Math.PI) ** 2
-  return {
-    heading: mix(start.heading, end.heading, phase(t, 0.22, 0.78)),
-    radius: mix(start.radius, court, leave) + (end.radius - court) * enter,
+    lens: width / (depth - plate),
+    crop: side ? 1 : 0,
     lift: 0,
-    y: mix(start.y, end.y, leave) - 0.52 * arc,
-    yaw: mix(start.yaw, end.yaw, phase(t, 0.17, 0.73)),
-    pitch: start.pitch * (1 - leave) + 0.087 * arc,
-    lens: mix(start.lens, end.lens, phase(t, 0, 1)) + 0.22 * arc,
-    crop: start.crop * (1 - leave) + end.crop * enter,
   }
+}
+export const position = (p) => [p.x, p.y, p.z]
+
+// A single Bézier, including the longer paths round the tower. Three's
+// getPointAt uses a cached arc-length table so bends cannot alter speed.
+class Path extends Curve {
+  constructor(points) {
+    super()
+    this.points = points.map((point) => new Vector3(...point))
+    this.work = this.points.map(() => new Vector3())
+  }
+  getPoint(t, target = new Vector3()) {
+    const p = this.work
+    this.points.forEach((v, i) => p[i].copy(v))
+    for (let n = p.length - 1; n > 0; n--) for (let i = 0; i < n; i++) p[i].lerp(p[i + 1], t)
+    return target.copy(p[0])
+  }
+}
+
+// Each path is reversible. Control points, unlike waypoints, pull the
+// curve away from a wall without forcing the camera to stop or pivot.
+function controls(a, b) {
+  if (a.lift < b.lift || (!a.lift && !b.lift && a.z < b.z)) return controls(b, a).reverse()
+  if (a.lift) {
+    if (b.lift || a.z < 15) return []
+    const s = Math.sign(b.x)
+    if (b.z < 0 && s) {
+      const high = b.z < -9
+      return [
+        [7 * s, 10, 25],
+        [7.4 * s, 2, 7],
+        [7.4 * s, high ? 3 : 5.2, high ? -1 : -2],
+        [7.55 * s, b.y, b.z + 1.5],
+      ]
+    }
+    return [
+      [s * 6, 9, 21],
+      [s * 6.45, b.y + 1, b.z + 1.2],
+    ]
+  }
+  const s = Math.sign(a.x),
+    d = Math.sign(b.x)
+  if (s === d) {
+    const f = a.z - b.z > 16 ? 0.13 : 0.22
+    return [f, 1 - f].map((t) => [s * 6.52, mix(a.y, b.y, t), mix(a.z, b.z, t)])
+  }
+  if (b.z < -9) {
+    // The north wing sits behind the tall clock tower.
+    if (!s)
+      return [
+        [-8.65, 8.4, 1.42],
+        [-6.18, 10.85, -7],
+      ]
+    return [
+      [a.x * 0.35, a.y + 2.1, a.z > 0 ? 4.3 : 1.05],
+      [-10, 8.45, 2.75],
+      [-8.65, 10, -4.4],
+      [-7, b.y, b.z + 2.9],
+    ]
+  }
+  if (!d) return [[s * 2.6, 6, 7.3]]
+  if (a.z < 0) {
+    return [
+      [a.x * 0.53, a.y, -0.42],
+      [b.x * 0.53, b.y, -0.42],
+    ]
+  }
+  return []
+}
+
+export function flight(start, end, incoming) {
+  // A redirect already in the aisle should not take the long route out again.
+  const gap = Math.hypot(start.x - end.x, start.y - end.y, start.z - end.z)
+  const points = gap < 5 ? [] : controls(start, end)
+  const path = new Path([position(start), ...points, position(end)])
+  const length = path.getLength()
+  const overview = start.lift || end.lift
+  const duration = overview
+    ? 2180
+    : Math.min(1100, 350 + length * 85) + 32 * length + Math.abs(start.yaw - end.yaw) * 105
+  function sample(t) {
+    if (t <= 0) return start
+    if (t >= 1) return end
+    const u = start.lift ? 1 - (1 - t) ** 3 : end.lift ? smooth(t) : easeOut(t)
+    const { x, y, z } = path.getPointAt(u)
+    let yaw = mix(start.yaw, end.yaw, u)
+    let pitch = mix(start.pitch, end.pitch, u)
+    let lens = mix(start.lens, end.lens, u)
+    if (!overview && gap >= 5) {
+      // Open the field of view slightly in the aisle for peripheral depth cues.
+      const arc = 4 * u * (1 - u)
+      lens += 0.36 * arc
+      if (start.yaw === end.yaw) yaw -= 0.21 * arc * Math.sign((start.z - end.z) * start.x)
+      pitch += 0.09 * arc * Math.sign(end.y - start.y)
+    } else if (overview && !(start.lift && end.lift)) {
+      const low = start.lift ? end : start
+      const far = start.lift ? start : end
+      const k = start.lift ? u : 1 - u
+      const dx = low.x + 8 * Math.sin(low.yaw) - x
+      const dz = z - low.z + 8 * Math.cos(low.yaw)
+      const aim = smooth(Math.min(1, k * 3))
+      yaw = mix(far.yaw, Math.atan2(dx, dz), aim)
+      pitch = mix(far.pitch, Math.atan2(low.y - y, Math.hypot(dx, dz)), aim)
+      lens = mix(far.lens, low.lens, k / (1 + 3 * (1 - k)))
+    }
+    return {
+      x,
+      y,
+      z,
+      yaw,
+      pitch,
+      lens,
+      crop: mix(start.crop, end.crop, u),
+      lift: mix(start.lift, end.lift, u),
+    }
+  }
+  if (!incoming) return { at: sample, length, duration }
+
+  // Match the velocity of the last rendered frame on a rapid second click.
+  // The correction and its first two derivatives vanish at the join.
+  const dt = 0.001
+  const first = sample(dt / duration)
+  const keys = ['x', 'y', 'z', 'yaw', 'pitch', 'lens']
+  const delta = Object.fromEntries(
+    keys.map((key) => [key, incoming[key] - (first[key] - start[key]) / dt]),
+  )
+  const join = Math.min(160, 4 / Math.hypot(...position(delta)))
+  function at(t) {
+    const p = sample(t)
+    const ms = t * duration
+    if (ms > 0 && ms < join) {
+      const weight = ms * (1 - ms / join) ** 3
+      for (const key of keys) p[key] += delta[key] * weight
+    }
+    return p
+  }
+  return { at, length, duration }
 }

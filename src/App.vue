@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import IndexDrawer from './components/IndexDrawer.vue'
 import MuseumEntrance from './components/MuseumEntrance.vue'
 import TimeMachine from './components/TimeMachine.vue'
@@ -70,15 +71,18 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
       <section v-else class="show" :key="room.id" :data-room="room.id">
         <nav class="passage">
           <a :aria-label="t(previous.en, previous.zh)" :href="'#' + previous.id"
-            >← <span>{{ t(previous.en, previous.zh) }}</span></a
+            ><ArrowLeft aria-hidden="true" :stroke-width="1.7" /><span>{{
+              t(previous.en, previous.zh)
+            }}</span></a
           >
           <h1>
             <small>0{{ galleries.indexOf(room) + 1 }}</small
             >{{ t(room.en, room.zh) }}
           </h1>
           <a :aria-label="t(next.en, next.zh)" :href="'#' + next.id"
-            ><span>{{ t(next.en, next.zh) }}</span> →</a
-          >
+            ><span>{{ t(next.en, next.zh) }}</span
+            ><ArrowRight aria-hidden="true" :stroke-width="1.7"
+          /></a>
         </nav>
         <TimeMachine v-if="room.games" />
         <template v-else>

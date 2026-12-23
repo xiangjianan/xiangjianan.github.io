@@ -4,6 +4,7 @@ import { t } from '../data/locale'
 const screen = ref(null)
 const solo = ref(0)
 const scale = ref(1)
+const loaded = ref({})
 let observer
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined') return
@@ -26,7 +27,12 @@ onBeforeUnmount(() => observer?.disconnect())
           </button>
         </div>
         <div class="game-shell">
-          <iframe title="2021 · 从 1 找到 100" src="./exhibits/2021/index.html"></iframe>
+          <iframe
+            :class="{ loaded: loaded[2021] }"
+            @load="loaded[2021] = true"
+            title="2021 · 从 1 找到 100"
+            src="./exhibits/2021/index.html"
+          ></iframe>
         </div>
         <p>
           {{
@@ -46,6 +52,8 @@ onBeforeUnmount(() => observer?.disconnect())
         </div>
         <div class="game-shell modern" ref="screen">
           <iframe
+            :class="{ loaded: loaded[2026] }"
+            @load="loaded[2026] = true"
             title="2026 · 数一数噻"
             src="./exhibits/2026/index.html"
             :style="{ transform: 'scale(' + scale + ')' }"

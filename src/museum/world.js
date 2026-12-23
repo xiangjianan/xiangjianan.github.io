@@ -1,14 +1,14 @@
 import * as T from 'three'
 import { buildMuseum } from './architecture'
-import { angle, radial, position, station, travel } from './route'
+import { rooms, position, station, flight, easeOut } from './route'
 
 function lighting(scene) {
   scene.background = new T.Color(0xf9ecde)
-  scene.add(new T.HemisphereLight(0xfff7ee, 0xffdfcb, 1.87))
-  const sun = new T.DirectionalLight(0xfff2dc, 2.52)
-  sun.position.set(-24, 40, 16)
+  scene.add(new T.HemisphereLight(0xfff7f4, 0xffdfcb, 1.69))
+  const sun = new T.DirectionalLight(0xfff6ed, 2.74)
+  sun.position.set(-22, 37, 31)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -26, right: 26, bottom: -27, top: 27, near: 1, far: 90 })
+  Object.assign(sun.shadow.camera, { left: -32, right: 32, bottom: -30, top: 33, near: 1, far: 90 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.normalBias = 0.022
@@ -22,6 +22,26 @@ function interpolate(start, end, t) {
   return result
 }
 
+const hallHeightRatio = 0.72
+
+// At the final camera pose the wall and viewport are parallel. Project
+// the live HTML boxes back onto that wall, including responsive layouts.
+export function alignGamePlates(group, hall, shells) {
+  const view = station('time-machine')
+  const room = rooms['time-machine']
+  group.children.forEach((plate, i) => {
+    const box = shells[i]
+    const units = ((view.z - room.z - plate.position.z) * view.lens) / hall.width
+    const { width, height } = plate.geometry.parameters
+    plate.scale.set((box.width * units) / width, (box.height * units) / height, 1)
+    plate.position.x = (box.left - hall.left + (box.width - hall.width) / 2) * units
+    plate.position.y =
+      view.y -
+      room.y +
+      (hall.top + (hall.width * hallHeightRatio) / 2 - box.top - box.height / 2) * units
+  })
+}
+
 export function createWorld(root, initial) {
   const canvas = root.querySelector('.world')
   const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
@@ -32,10 +52,11 @@ export function createWorld(root, initial) {
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(50, 1, 0.055, 120)
+  const camera = new T.PerspectiveCamera(50, 1, 0.055, 180)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let id = initial,
     pose = station(id),
+    velocity,
     rect,
     frame = 0,
     disposed = false
@@ -45,6 +66,10 @@ export function createWorld(root, initial) {
   })
 
   const gamePlates = scene.getObjectByName('game-plates')
+  // Desktop keeps the plates under the live games throughout the handoff.
+  // On phones the games stack below the title, so fade the plates out there.
+  let plateOpacity = 1
+  const targetOpacity = () => (id === 'time-machine' && root.clientWidth <= 800 ? 0 : 1)
   function measure() {
     const base = root.getBoundingClientRect()
     const hall = id === 'time-machine' && base.width > 800
@@ -52,11 +77,17 @@ export function createWorld(root, initial) {
       '.site-plan,.chamber,' + (hall ? '.time-hall' : '.special-title'),
     )
     const b = target.getBoundingClientRect()
+    if (hall && gamePlates && !target.classList.contains('single-game')) {
+      const shells = Array.from(target.querySelectorAll('.game-shell'), (node) =>
+        node.getBoundingClientRect(),
+      )
+      alignGamePlates(gamePlates, b, shells)
+    }
     return {
       x: b.left - base.left,
       y: b.top - base.top,
       w: b.width,
-      h: hall ? b.width * 0.72 : b.height,
+      h: hall ? b.width * hallHeightRatio : b.height,
     }
   }
   function render() {
@@ -68,16 +99,21 @@ export function createWorld(root, initial) {
     })
     camera.position.set(...position(pose))
     camera.rotation.set(pose.pitch, -pose.yaw, 0, 'YXZ')
+    camera.near = 0.16 + 0.65 * pose.lift
     camera.aspect = w / h
     const zoom = 1 - 0.26 * pose.crop * (1 - T.MathUtils.smoothstep(camera.aspect, 1.25, 2.1))
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan((zoom * pose.lens) / 2 / camera.aspect))
     camera.updateProjectionMatrix()
-    if (gamePlates) gamePlates.visible = !!frame || id !== 'time-machine'
+    if (gamePlates) {
+      gamePlates.visible = plateOpacity > 0
+      gamePlates.traverse((node) => {
+        if (node.isMesh) node.material.opacity = plateOpacity
+      })
+    }
     renderer.render(scene, camera)
     if (!frame && !id) {
       for (const door of root.querySelectorAll('.door')) {
-        const [x, z] = radial(angle(door.dataset.id), 16)
-        const p = new T.Vector3(x, door.dataset.id === 'time-machine' ? 8 : 5.25, z).project(camera)
+        const p = new T.Vector3(...rooms[door.dataset.id].pin).project(camera)
         door.style.setProperty('--x', (1 + p.x) * 50 + '%')
         door.style.setProperty('--y', (1 - p.y) * 50 + '%')
       }
@@ -91,6 +127,7 @@ export function createWorld(root, initial) {
     frame = 0
     rect = measure()
     pose = station(id)
+    plateOpacity = targetOpacity()
     resize(rect.w, rect.h, Math.min(devicePixelRatio, 2))
     render()
     root.classList.remove('travelling')
@@ -105,19 +142,30 @@ export function createWorld(root, initial) {
       end = measure()
     cancelAnimationFrame(frame)
     root.classList.add('travelling')
-    resize(Math.max(start.w, end.w), Math.max(start.h, end.h), Math.min(devicePixelRatio, 1.25))
-    const duration = destination.lift
-      ? 2050 - 1250 * origin.lift
-      : origin.lift
-        ? 2050
-        : 1480 + Math.abs(origin.heading - destination.heading) * 320
-    let time
+    resize(Math.max(start.w, end.w), Math.max(start.h, end.h), Math.min(devicePixelRatio, 2))
+    const { at, duration } = flight(origin, destination, frame ? velocity : null)
+    const initialOpacity = plateOpacity,
+      finalOpacity = targetOpacity()
+    const time = performance.now()
+    let lastTime = time
     function step(now) {
-      time ??= now
-      const t = (now - time) / duration
+      const t = Math.max(0, now - time) / duration
       if (t >= 1 || reduced.matches) return settle()
-      rect = interpolate(start, end, T.MathUtils.smoothstep(t, 0, 1))
-      pose = travel(origin, destination, t)
+      rect = interpolate(start, end, easeOut(t))
+      if (initialOpacity !== finalOpacity) {
+        const fade =
+          finalOpacity === 0
+            ? T.MathUtils.smoothstep(t, 0.76, 1)
+            : T.MathUtils.smoothstep(t, 0, 0.24)
+        plateOpacity = T.MathUtils.lerp(initialOpacity, finalOpacity, fade)
+      }
+      const nextPose = at(t)
+      if (now > lastTime) {
+        velocity = {}
+        for (const key in pose) velocity[key] = (nextPose[key] - pose[key]) / (now - lastTime)
+        lastTime = now
+      }
+      pose = nextPose
       render()
       frame = requestAnimationFrame(step)
     }
@@ -141,8 +189,9 @@ export function createWorld(root, initial) {
       },
       camera,
     )
-    const hit = ray.intersectObjects(scene.children)[0]?.object
-    const wing = hit?.parent.name === 'game-plates' ? 'time-machine' : hit?.parent.name
+    let hit = ray.intersectObjects(scene.children)[0]?.object
+    while (hit && hit.parent !== scene) hit = hit.parent
+    const wing = hit?.name
     if (event.type === 'click' && wing) location.hash = wing
     plan.style.cursor = wing ? 'pointer' : ''
     for (const door of plan.querySelectorAll('.door'))
@@ -155,11 +204,13 @@ export function createWorld(root, initial) {
   }
   function ready() {
     renderer.shadowMap.needsUpdate = true
-    settle()
     root.classList.add('has-world')
+    settle()
   }
   const observer = new ResizeObserver(() => {
     if (frame || context.isContextLost()) return
+    // Returning from solo can move both prints without resizing the canvas.
+    if (id === 'time-machine') return settle()
     const bounds = measure()
     if (Object.keys(bounds).some((key) => Math.abs(bounds[key] - rect[key]) > 0.25)) settle()
   })

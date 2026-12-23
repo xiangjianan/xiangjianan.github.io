@@ -40,6 +40,12 @@
 #xjn-muse.has-world .time-hall:before {
   display: none;
 }
+/* The carved frame stays on the gallery wall when the live pages fade in. */
+@container (width > 800px) {
+  #xjn-muse.has-world .comparison:not(.solo) .game-shell {
+    box-shadow: none;
+  }
+}
 #xjn-muse.has-world .framed {
   top: 50%;
   width: 35%;
@@ -50,7 +56,8 @@
   opacity: 1;
   transition: opacity 0.22s ease;
 }
-#xjn-muse.has-world :is(.door, .intro, .collection, .drafts, .archive, .special-title) {
+#xjn-muse.has-world
+  :is(.door, .intro, .collection, .drafts, .archive, .special-title, .comparison) {
   transition: opacity 0.35s ease;
 }
 #xjn-muse.travelling
@@ -76,7 +83,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #xjn-muse.has-world :is(.door, .intro, .collection, .drafts, .archive, .special-title) {
+  #xjn-muse.has-world
+    :is(.door, .intro, .collection, .drafts, .archive, .special-title, .comparison) {
     transition: none;
   }
 }
@@ -86,53 +94,32 @@
 #xjn-muse.has-world .chamber {
   box-shadow: none;
 }
-@container (max-width:1240px) {
-  #xjn-muse.has-world .door[data-id='playground'] {
-    margin-top: 4%;
-  }
+#xjn-muse.has-world .model .door {
+  margin: 0;
+}
+@container (max-width:1080px) {
   #xjn-muse.has-world .door .serial {
     display: none;
   }
   #xjn-muse.has-world .door .sign {
     padding-inline: 0.65em;
   }
-  #xjn-muse.has-world .door[data-id='lab'] {
-    margin-left: -2%;
-    margin-top: -1%;
-  }
-  #xjn-muse.has-world .door[data-id='time-machine'] {
-    margin-left: 2%;
-    margin-top: -1%;
-  }
-  #xjn-muse.has-world .door[data-id='studio'] {
-    margin-left: -2%;
-    margin-top: 3%;
-  }
+}
+
+#xjn-muse.has-world .model img {
+  aspect-ratio: 1.405;
+}
+#xjn-muse.has-world .world {
+  mask-image: linear-gradient(to left, transparent, black 7%);
+}
+#xjn-muse.has-world:has(.show) .world {
+  mask-image: none;
 }
 @container (max-width:570px) {
-  #xjn-muse.has-world .door[data-id='studio'] {
+  #xjn-muse.has-world .model .door[data-id='time-machine'] {
+    margin-top: 4.75%;
+  }
+  #xjn-muse.has-world .model .door[data-id='lab'] {
     margin-left: -3%;
-    margin-top: 4%;
-  }
-  #xjn-muse.has-world .door[data-id='lab'] {
-    margin-left: -3%;
-    margin-top: -1%;
-  }
-  #xjn-muse.has-world .door[data-id='time-machine'] {
-    margin-left: 4%;
-    margin-top: -5%;
-  }
-  #xjn-muse.has-world .door[data-id='unfinished'] {
-    margin-left: 4%;
-    margin-top: 4%;
-  }
-  #xjn-muse.has-world .door[data-id='playground'],
-  #xjn-muse.has-world .door[data-id='window'] {
-    margin-top: 7%;
-  }
-}
-@container (max-width:400px) {
-  #xjn-muse.has-world:lang(en) .door[data-id='time-machine'] {
-    margin-top: -8%;
   }
 }

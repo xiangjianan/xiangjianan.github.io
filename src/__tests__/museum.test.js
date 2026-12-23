@@ -1,4 +1,7 @@
-import { arcade, angle, position, station, travel, wings } from '../museum/route'
+import { alignGamePlates } from '../museum/world'
+import { PerspectiveCamera, Scene, Vector3, Raycaster, Texture, TextureLoader } from 'three'
+import { buildMuseum } from '../museum/architecture'
+import { rooms, doorway, eye, position, station, flight, wings } from '../museum/route'
 import { afterEach, it, expect, vi } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
@@ -28,6 +31,91 @@ it('links all galleries to real projects, archived ideas or playable games', asy
   }
   expect(wrapper.text()).toContain('已探索　6 / 6')
 })
+it('reveals the two playable pages independently after each one loads', async () => {
+  history.replaceState(null, '', '/#time-machine')
+  const wrapper = mount(App)
+  const [early, modern] = wrapper.findAll('iframe')
+  expect(early.classes()).not.toContain('loaded')
+  await modern.trigger('load')
+  expect(modern.classes()).toContain('loaded')
+  expect(early.classes()).not.toContain('loaded')
+  await early.trigger('load')
+  expect(early.classes()).toContain('loaded')
+})
+
+function museumScene() {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: vi.fn(),
+    fillRect: vi.fn(),
+  })
+  vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture())
+  const scene = new Scene()
+  buildMuseum(scene, () => {})
+  scene.updateMatrixWorld()
+  return scene
+}
+
+it('matches both framed previews to the live game bounds after resizing', () => {
+  const group = museumScene().getObjectByName('game-plates')
+  const view = station('time-machine')
+  expect(group.children).toHaveLength(2)
+  const camera = new PerspectiveCamera(
+    (2 * Math.atan((view.lens * 0.72) / 2) * 180) / Math.PI,
+    1 / 0.72,
+    0.16,
+    180,
+  )
+  camera.position.set(...position(view))
+  camera.updateMatrixWorld()
+  for (const [width, shells] of [
+    [
+      1200,
+      [
+        [240, 328.8, 394.94, 499.59],
+        [694.94, 328.8, 265.06, 500.22],
+      ],
+    ],
+    [
+      850,
+      [
+        [165.75, 289.64, 284.83, 360.3],
+        [493.08, 289.64, 191.16, 360.73],
+      ],
+    ],
+  ]) {
+    const hall = { left: 24, top: 180, width }
+    const boxes = shells.map(([left, top, width, height]) => ({
+      left: left + hall.left,
+      top,
+      width,
+      height,
+    }))
+    alignGamePlates(group, hall, boxes)
+    group.children.forEach((plate, i) => {
+      const box = boxes[i]
+      const { width: w, height: h } = plate.geometry.parameters
+      // The frame should surround the live game, leaving its centre open.
+      const ray = new Raycaster()
+      for (const offset of [0, w / 2 + 0.06, -w / 2 - 0.06]) {
+        ray.set(plate.localToWorld(new Vector3(offset, 0, 1)), new Vector3(0, 0, -1))
+        expect(ray.intersectObjects(plate.children).length > 0).toBe(offset !== 0)
+      }
+      for (const side of [-1, 1]) {
+        const pt = plate
+          .localToWorld(new Vector3((side * w) / 2, (-side * h) / 2, 0))
+          .project(camera)
+        expect(hall.left + ((1 + pt.x) * width) / 2).toBeCloseTo(
+          box.left + ((side + 1) * box.width) / 2,
+        )
+        expect(hall.top + ((1 - pt.y) * width * 0.72) / 2).toBeCloseTo(
+          box.top + ((side + 1) * box.height) / 2,
+        )
+      }
+    })
+  }
+})
+
 it('keeps both original games mounted through solo and language switches', async () => {
   history.replaceState(null, '', '/#time-machine')
   const wrapper = mount(App)
@@ -67,49 +155,99 @@ it('preserves the floor plan and all six rooms without any exhibits', async () =
   }
 })
 
-it('visits each real gallery through its own doorway in both directions', () => {
+it('passes side doors within the opening and stops at the clock tower entrance', () => {
   expect([...wings].sort()).toEqual(galleries.map((g) => g.id).sort())
   for (const from of [null, ...wings]) {
     for (const to of [null, ...wings]) {
       if (to === from) continue
-      const a = station(from),
-        b = station(to)
-      const crossed = []
-      let previous = a
-      for (let i = 1; i <= 100; i++) {
-        const p = travel(a, b, i / 100)
-        const [x, y, z] = position(p)
-        const [ox, oy, oz] = position(previous)
-        expect(Math.hypot(x - ox, y - oy, z - oz)).toBeLessThan(1.4)
-        if (p.radius > arcade !== previous.radius > arcade) {
-          expect(p.y).toBeLessThan(3)
-          expect(Math.abs(p.yaw - p.heading)).toBeLessThan(0.02)
-          crossed.push(p.heading)
-        }
-        previous = p
+      const start = station(from),
+        end = station(to)
+      const { at } = flight(start, end)
+      const inside = (p, id) => {
+        const { x, y, z, side } = rooms[id]
+        const depth = side ? (x - p.x) * side : p.z - z
+        const lateral = side ? p.z - z : p.x - x
+        return depth >= 0 && depth < doorway && Math.abs(lateral) < 5.5 && p.y >= y && p.y < y + 5.5
       }
-      const doors = [from, to].filter(Boolean)
-      expect(crossed).toHaveLength(doors.length)
-      crossed.forEach((a, i) => expect(a).toBeCloseTo(angle(doors[i])))
+      let prev = start
+      const doors = []
+      for (let i = 1; i <= 500; i++) {
+        const p = at(i / 500)
+        expect(Math.hypot(...position(p).map((v, k) => v - position(prev)[k]))).toBeLessThan(1.5)
+        for (const id of wings) {
+          if (inside(p, id) === inside(prev, id)) continue
+          const { x, y, z, side } = rooms[id]
+          expect(Math.abs(side ? p.z - z : p.x - x)).toBeLessThan(1.2)
+          expect(Math.abs(p.y - y - eye)).toBeLessThan(0.85)
+          doors.push(id)
+        }
+        prev = p
+      }
+      expect(doors).toEqual([from, to].filter((id) => rooms[id]?.side))
+      expect(at(1)).toEqual(end)
+      if (to === 'time-machine') {
+        expect(end.x).toBe(rooms[to].x)
+        expect(end.y).toBe(rooms[to].y + eye)
+        expect(end.z - rooms[to].z).toBeGreaterThan(doorway)
+      }
     }
   }
 })
 
-it('passes the intervening gallery and can redirect mid-turn without teleporting', () => {
-  const start = station('playground'),
-    end = station('lab')
-  const mid = travel(start, end, 0.5)
-  expect(mid.heading).toBeCloseTo(angle('studio'))
-  expect(mid.radius).toBeLessThan(arcade)
-  expect(mid.yaw).toBeGreaterThan(mid.heading)
-  for (const t of [0.08, 0.5, 0.9]) {
-    const pose = travel(start, end, t)
-    for (const next of [station('window'), station(null)]) {
-      const first = travel(pose, next, 0.0001)
-      for (const key of Object.keys(pose)) expect(first[key]).toBeCloseTo(pose[key], 4)
-      expect(travel(pose, next, 1)).toEqual(next)
+it('decelerates along the full length of every route without a pause or a corner', () => {
+  for (const from of wings)
+    for (const to of wings) {
+      if (from === to) continue
+      const { at, length } = flight(station(from), station(to))
+      let prev = at(0),
+        lastSpeed = Infinity,
+        direction
+      for (let i = 1; i <= 100; i++) {
+        const p = at(i / 100)
+        const delta = position(p).map((v, k) => v - position(prev)[k])
+        const speed = Math.hypot(...delta)
+        expect(speed).toBeLessThan(lastSpeed)
+        expect(speed / length).toBeCloseTo((201 - 2 * i) / 10000, 3)
+        const tangent = delta.map((v) => v / speed)
+        if (direction)
+          expect(tangent.reduce((sum, v, k) => sum + v * direction[k], 0)).toBeGreaterThan(0.92)
+        direction = tangent
+        lastSpeed = speed
+        prev = p
+      }
     }
+})
+
+it('travels straight across open space and climbs in a shallow arc along one side', () => {
+  const start = station('playground')
+  const across = flight(start, station('window'))
+  expect(across.length).toBeCloseTo(2 * Math.abs(start.x))
+  expect(across.at(0.5).x).toBeCloseTo(-start.x / 2)
+  const upper = station('lab')
+  const climb = flight(start, upper)
+  expect(climb.length).toBeLessThan(Math.hypot(upper.y - start.y, upper.z - start.z) * 1.1)
+  expect(climb.at(0.5).y).toBeGreaterThan(station('studio').y)
+  for (const t of [0.1, 0.44, 0.8]) {
+    const pose = climb.at(t)
+    const redirect = flight(pose, station('window'))
+    expect(redirect.at(0)).toEqual(pose)
+    expect(redirect.at(1)).toEqual(station('window'))
   }
+})
+
+it('retains the camera velocity when a second click redirects a flight', () => {
+  const original = flight(station('studio'), station('playground'))
+  const point = original.at(0.35)
+  const prev = original.at(0.35 - 16 / original.duration)
+  const velocity = Object.fromEntries(Object.keys(point).map((k) => [k, (point[k] - prev[k]) / 16]))
+  const end = station('lab')
+  const next = flight(point, end, velocity)
+  const first = next.at(0.01 / next.duration)
+  for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'lens']) {
+    expect((first[key] - point[key]) / 0.01).toBeCloseTo(velocity[key], 4)
+  }
+  expect(next.at(0.5)).toEqual(flight(point, end).at(0.5))
+  expect(next.at(1)).toEqual(end)
 })
 
 it('keeps navigation and the current notes link usable without WebGL', async () => {
@@ -121,4 +259,23 @@ it('keeps navigation and the current notes link usable without WebGL', async () 
   expect(wrapper.classes()).not.toContain('travelling')
   expect(wrapper.get('.framed').attributes('href')).toBe('https://jindou-blog.pages.dev')
   expect(wrapper.get('.framed img').attributes('src')).toContain('jindou-blog.jpg')
+})
+
+it('keeps a single walking surface on each gallery floor and stair tread', () => {
+  const scene = museumScene()
+  // Cast straight down through the finish. A second face within a few
+  // millimetres of the top can win the depth test from a distant camera.
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 0.13)
+  function check(x, y, z) {
+    ray.ray.origin.set(x, y + 0.1, z)
+    const hits = ray.intersectObjects(scene.children)
+    expect(hits.length).toBeGreaterThan(0)
+    expect(hits[0].point.y).toBeCloseTo(y, 4)
+    for (const hit of hits.slice(1)) expect(y - hit.point.y).toBeGreaterThan(0.01)
+  }
+  for (const { x, y, z, side } of Object.values(rooms)) {
+    check(x - side * 4.37, y, z + (side ? 0.18 : 3.42))
+  }
+  for (let i = 0; i < 15; i++) check(0.22, (i + 1) * 0.2, 10 - ((i + 0.5) * 5.44) / 15)
+  check(1.25, -0.012, 13.11)
 })
