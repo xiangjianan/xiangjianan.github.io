@@ -11,7 +11,16 @@ import {
 } from 'three'
 import { buildingVolume } from '../museum/occlusion'
 import { buildMuseum } from '../museum/architecture'
-import { rooms, doorway, eye, position, station, flight, wings } from '../museum/route'
+import {
+  rooms,
+  doorway,
+  eye,
+  position,
+  station,
+  overviewPose,
+  flight,
+  wings,
+} from '../museum/route'
 import { afterEach, it, expect, vi } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
@@ -28,6 +37,7 @@ it('links all galleries to real projects, archived ideas or playable games', asy
   setLocale('zh')
   const wrapper = mount(App)
   expect(wrapper.findAll('.door')).toHaveLength(6)
+  expect(wrapper.find('a[href="#field"]').exists()).toBe(false)
   expect(wrapper.get('.cta').attributes('href')).toBe('#time-machine')
   for (const room of galleries) {
     history.replaceState(null, '', '#' + room.id)
@@ -205,6 +215,33 @@ it('preserves the floor plan and all six rooms without any exhibits', async () =
   } finally {
     galleries.splice(0, galleries.length, ...original)
   }
+})
+
+it('orbits the lobby gently around a fixed focus and flies from the current angle', () => {
+  const home = station()
+  expect(overviewPose(0, 0)).toEqual(home)
+  function focus(pose) {
+    const camera = new PerspectiveCamera()
+    camera.rotation.set(pose.pitch, -pose.yaw, 0, 'YXZ')
+    return camera
+      .getWorldDirection(new Vector3())
+      .multiplyScalar(100)
+      .add(new Vector3(...position(pose)))
+  }
+  for (const x of [-1, 1])
+    for (const y of [-1, 1]) {
+      const tilted = overviewPose(x, y)
+      expect(overviewPose(x * 2, y * 2)).toEqual(tilted)
+      expect(((tilted.yaw - home.yaw) * 180) / Math.PI).toBeCloseTo(x * 3)
+      expect(((tilted.pitch - home.pitch) * 180) / Math.PI).toBeCloseTo(y * 2)
+      expect(focus(tilted).distanceTo(focus(home))).toBeLessThan(1e-8)
+      for (const id of wings) {
+        const end = station(id)
+        const { at } = flight(tilted, end)
+        expect(at(0)).toEqual(tilted)
+        expect(at(1)).toEqual(end)
+      }
+    }
 })
 
 it('passes side doors within the opening and stops at the clock tower entrance', () => {

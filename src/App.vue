@@ -59,7 +59,6 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
       >
       <nav class="row">
         <a href="#museum" v-if="room">{{ t('Map', '回序厅') }}</a>
-        <a class="wide" href="#field">{{ t('3D archive', '旧版展厅') }}</a>
         <button @click="drawer = true" aria-haspopup="dialog">
           {{ t('All works', '作品目录') }}
         </button>
