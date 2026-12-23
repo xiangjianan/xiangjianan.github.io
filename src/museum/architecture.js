@@ -112,9 +112,10 @@ export function buildMuseum(scene, invalidate) {
     }
     g.setAttribute('color', new T.BufferAttribute(rgb, 3))
     pieces.push(g)
+    return g
   }
   function box(x, y, z, w, h, d, c, ry = 0, rz = 0) {
-    solid(new T.BoxGeometry(w, h, d), x, y, z, c, 0, ry, rz)
+    return solid(new T.BoxGeometry(w, h, d), x, y, z, c, 0, ry, rz)
   }
   function cylinder(x, y, z, r, h, c, top = r, tilt = 0) {
     solid(new T.CylinderGeometry(top, r, h, 24), x, y, z, c, 0, 0, tilt)
@@ -385,7 +386,9 @@ export function buildMuseum(scene, invalidate) {
         }
       }
       if (entry.works?.length && entry.cover) {
-        box(0, 2.65, 0.61, 3.92, 2.55, 0.16, bronze)
+        const frame = box(0, 2.65, 0.61, 3.92, 2.55, 0.16, bronze)
+        frame.computeBoundingBox()
+        wing.userData.frame = frame.boundingBox
         box(0, 2.65, 0.7, 3.81, 2.43, 0.03, 0xfff7e8)
         picture('./plates/' + entry.cover + '.jpg', 0, 2.65, 0.72, 3.62, 2.26)
       }

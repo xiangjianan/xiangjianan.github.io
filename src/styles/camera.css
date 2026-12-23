@@ -47,14 +47,19 @@
   }
 }
 #xjn-muse.has-world .framed {
-  top: 50%;
-  width: 35%;
-  transform: translate(-50%, -50%);
-  opacity: 0;
+  left: var(--frame-left);
+  top: var(--frame-top);
+  width: var(--frame-width);
+  height: var(--frame-height);
+  transform: none;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
-#xjn-muse.has-world .framed:is(:focus-visible, :hover) {
-  opacity: 1;
-  transition: opacity 0.22s ease;
+#xjn-muse.has-world .framed img {
+  opacity: 0;
+  height: 100%;
 }
 #xjn-muse.has-world
   :is(.door, .intro, .collection, .drafts, .archive, .special-title, .comparison) {
@@ -76,11 +81,6 @@
   visibility: hidden;
   pointer-events: none;
   transition: none;
-}
-@container (max-width:800px) {
-  #xjn-muse.has-world .framed {
-    width: 46%;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   #xjn-muse.has-world

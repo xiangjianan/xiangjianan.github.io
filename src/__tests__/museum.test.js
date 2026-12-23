@@ -1,4 +1,4 @@
-import { alignGamePlates } from '../museum/world'
+import { alignGamePlates, projectFrame } from '../museum/world'
 import { PerspectiveCamera, Scene, Vector3, Raycaster, Texture, TextureLoader } from 'three'
 import { buildMuseum } from '../museum/architecture'
 import { rooms, doorway, eye, position, station, flight, wings } from '../museum/route'
@@ -55,6 +55,32 @@ function museumScene() {
   scene.updateMatrixWorld()
   return scene
 }
+
+it('anchors the four exhibit links to their wooden frames on desktop and mobile', () => {
+  const scene = museumScene()
+  for (const id of ['window', 'lab', 'studio', 'playground']) {
+    const view = station(id)
+    for (const [aspect, zoom] of [
+      [2.2, 1],
+      [1.22, 0.74],
+    ]) {
+      const camera = new PerspectiveCamera(
+        (2 * Math.atan((view.lens * zoom) / (2 * aspect)) * 180) / Math.PI,
+        aspect,
+        0.16,
+        180,
+      )
+      camera.position.set(...position(view))
+      camera.rotation.y = -view.yaw
+      camera.updateMatrixWorld()
+      const rect = projectFrame(scene.getObjectByName(id), camera)
+      expect(rect.left + rect.width / 2).toBeCloseTo(50)
+      expect(rect.top + rect.height / 2).toBeCloseTo(50)
+      expect(rect.width).toBeCloseTo(35.09 / zoom, 1)
+      expect((rect.width * aspect) / rect.height).toBeCloseTo(3.92 / 2.55)
+    }
+  }
+})
 
 it('matches both framed previews to the live game bounds after resizing', () => {
   const group = museumScene().getObjectByName('game-plates')

@@ -321,10 +321,10 @@ html:has(#xjn-muse) {
   width: 32%;
   transform: translate(-50%, -50%);
 }
-#xjn-muse [data-room='lab'] .framed {
+#xjn-muse:not(.has-world) [data-room='lab'] .framed {
   top: 51%;
 }
-#xjn-muse [data-room='window'] .framed {
+#xjn-muse:not(.has-world) [data-room='window'] .framed {
   top: 39%;
 }
 #xjn-muse .framed,
@@ -343,8 +343,29 @@ html:has(#xjn-muse) {
   width: 100%;
   box-shadow: 0 0 0 1px #60311d24;
 }
-#xjn-muse .framed:hover {
-  transform: translate(-50%, -51%) scale(1.03);
+#xjn-muse .framed::after {
+  content: '↗';
+  position: absolute;
+  top: 8%;
+  right: 5%;
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 2.8cqw, 40px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--sun);
+  box-shadow: 0 2px 9px #3d230c45;
+  font: 500 clamp(16px, 1.6cqw, 22px) var(--sans);
+  opacity: 0;
+}
+#xjn-muse .framed:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #xjn-muse .framed::after {
+    transition: opacity 0.2s;
+  }
 }
 #xjn-muse .sketches {
   display: flex;

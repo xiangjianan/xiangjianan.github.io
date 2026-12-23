@@ -42,6 +42,22 @@ export function alignGamePlates(group, hall, shells) {
   })
 }
 
+// Use the same mesh for the visible frame and its HTML link. The camera
+// crops narrow screens differently, so a fixed CSS percentage won't match.
+export function projectFrame(wing, camera) {
+  const bounds = wing.userData.frame.clone().applyMatrix4(wing.matrixWorld)
+  bounds.applyMatrix4(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+  )
+  const { min, max } = bounds
+  return {
+    left: (min.x + 1) * 50,
+    top: (1 - max.y) * 50,
+    width: (max.x - min.x) * 50,
+    height: (max.y - min.y) * 50,
+  }
+}
+
 export function createWorld(root, initial) {
   const canvas = root.querySelector('.world')
   const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
@@ -111,6 +127,15 @@ export function createWorld(root, initial) {
       })
     }
     renderer.render(scene, camera)
+    if (!frame && id) {
+      const link = root.querySelector('.chamber .framed')
+      const wing = scene.getObjectByName(id)
+      if (link && wing?.userData.frame) {
+        for (const [key, value] of Object.entries(projectFrame(wing, camera))) {
+          link.style.setProperty('--frame-' + key, value + '%')
+        }
+      }
+    }
     if (!frame && !id) {
       for (const door of root.querySelectorAll('.door')) {
         const p = new T.Vector3(...rooms[door.dataset.id].pin).project(camera)
