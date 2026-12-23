@@ -63,7 +63,7 @@ export const surface = {
 export function galleryMaterial(volume) {
   const material = new T.MeshStandardMaterial({ map: mineralTexture(), vertexColors: true })
   material.addEventListener('dispose', () => volume.texture.dispose())
-  material.userData.night = { value: false }
+  material.userData.night = { value: 0 }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.night = material.userData.night
     shader.uniforms.occupancy = { value: volume.texture }
@@ -88,7 +88,7 @@ export function galleryMaterial(volume) {
       .map(([key, value]) => 'const float ' + key.toUpperCase() + ' = ' + value + '.0;')
       .join('\n')
     shader.fragmentShader =
-      'uniform bool night; uniform highp sampler3D occupancy; uniform vec3 gridScale;\n' +
+      'uniform float night; uniform highp sampler3D occupancy; uniform vec3 gridScale;\n' +
       varyings +
       constants +
       '\n' +
@@ -189,21 +189,21 @@ const fragment = /* glsl */ `
     float opening = smoothstep(.56,.9,cos(12.*ref.x+3.*ref.z));
     vec3 env = mix(vec3(.18,.094,.044),vec3(1.,.92,.82),sky);
     env += vec3(1.,.91,.74)*opening*smoothstep(-.24,.01,ref.y)*(1.-sky)*1.75;
-    if(night && finishId==WATER) {
+    float twilight = smoothstep(.28,.82,night);
+    if(finishId==WATER) {
+      float fresnel=pow(1.-clamp(dot(viewDir,normal),0.,1.),3.);
+      float column = smoothstep(.51,.92,cos(2.6*(buildingPos.x+ref.x*3.7)));
+      vec3 daylight = env*(.025+.32*fresnel) + vec3(.24,.145,.062)*column*(.44+fresnel);
       float u = buildingPos.x + ref.x * 3.7;
       float lamps = pow(max(0.,cos(2.6*u)),10.);
       float moon = pow(max(0.,cos(.84*u+.8)),18.);
       float glint = smoothstep(-.12,.15,grain.r+grain.g);
-      totalEmissiveRadiance += vec3(.004,.072,.094) + glint * (
+      vec3 reflections = vec3(.004,.072,.094) + glint * (
         vec3(.12,.33,.55)*moon + vec3(1.,.48,.13)*lamps);
-    } else if(finishId==BRASS) {
-      if(night) env *= vec3(.42,.35,.3);
-      totalEmissiveRadiance += diffuseColor.rgb*env*1.18;
+      totalEmissiveRadiance += mix(daylight,reflections,twilight);
     } else {
-      // Broken reflections of the colonnade in the long axis of the pool.
-      float fresnel=pow(1.-clamp(dot(viewDir,normal),0.,1.),3.);
-      float column = smoothstep(.51,.92,cos(2.6*(buildingPos.x+ref.x*3.7)));
-      totalEmissiveRadiance += env*(.025+.32*fresnel) + vec3(.24,.145,.062)*column*(.44+fresnel);
+      env *= mix(vec3(1.),vec3(.42,.35,.3),twilight);
+      totalEmissiveRadiance += diffuseColor.rgb*env*1.18;
     }
   }
 `
@@ -211,7 +211,8 @@ const fragment = /* glsl */ `
 // Evaluate pools of light in metres on the batched masonry. Local coordinates
 // repeat the same picture lights in every wing, including rotated rooms.
 const illumination = /* glsl */ `
-  if(night && finishId != WATER) {
+  if(night > .32 && finishId != WATER) {
+    vec3 unlit = outgoingLight;
     vec3 b = buildingPos;
     vec3 q = roomPos;
     float light = 0.;
@@ -244,5 +245,8 @@ const illumination = /* glsl */ `
         + 1.4*exp(-dot(wallLamp,wallLamp));
     }
     outgoingLight += diffuseColor.rgb * vec3(1.,.42,.103)*light;
+    // Light exhibition rooms first, then the central stair and street arcade.
+    float onset = b.y < 0. ? .56 : (abs(b.x)<6. ? .44 : .32);
+    outgoingLight = mix(unlit,outgoingLight,smoothstep(onset,onset+.23,night));
   }
 `

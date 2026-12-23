@@ -21,20 +21,63 @@ html:has(#xjn-muse[data-night]) {
   --sun: #ffbd72;
   --line: #f6d69340;
 }
-#xjn-muse .stars {
+#xjn-muse .sky {
   position: fixed;
+  inset: 0;
   pointer-events: none;
+  overflow: hidden;
   z-index: -2;
-  left: 50%;
-  top: 0;
-  transform: translateX(-50%);
-  width: max(100vw, 125vh);
-  height: max(100vh, 70vw);
+  background: #f9ecde;
+}
+#xjn-muse .sunset,
+#xjn-muse .night-sky {
+  position: absolute;
+  inset: 0;
+}
+#xjn-muse .sunset {
+  opacity: clamp(0, calc(var(--phase) * 2.5), 1);
+  background:
+    radial-gradient(
+      ellipse 46% 42% at 36% calc(25% + var(--phase) * 125%),
+      #fff6c4,
+      #ffb45d88 32%,
+      transparent 78%
+    ),
+    linear-gradient(#4a5285, #bd7883 38%, #ffb46e 73%, #ad5951);
+}
+#xjn-muse .night-sky {
+  opacity: clamp(0, calc((var(--phase) - 0.32) * 1.75), 1);
   background:
     radial-gradient(ellipse at 67% 48%, #344871 0%, #162747 37%, transparent 72%),
     linear-gradient(#04091a, #101d35 66%, #050918);
 }
-#xjn-muse[data-night] .brand img {
+#xjn-muse .stars {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 164vmax;
+  height: 164vmax;
+  opacity: clamp(0, calc((var(--phase) - 0.44) * 2.2), 1);
+  transform: translate(-50%, -50%) rotate(calc((var(--phase) - 1) * 48deg));
+}
+@media (prefers-reduced-motion: no-preference) {
+  #xjn-muse,
+  #xjn-muse :is(.bar, .brand img, .foot, .passage a, .cta, p, .red, .serial) {
+    transition:
+      color 0.18s,
+      background-color 0.24s,
+      border-color 0.24s,
+      filter 0.24s;
+  }
+}
+/* The upper sky darkens before the horizon. */
+#xjn-muse .bar[data-dusk] {
+  color: #fff0d3;
+  --sun: #ffbd72;
+  --line: #f6d69340;
+  text-shadow: 0 1px 4px #1e153970;
+}
+#xjn-muse .bar[data-dusk] .brand img {
   filter: brightness(0) invert(92%) sepia(45%);
 }
 #xjn-muse[data-night] .door .sign {
@@ -81,37 +124,4 @@ html:has(#xjn-muse[data-night]) {
   text-shadow:
     0 1px 4px #120811,
     0 0 10px #120811;
-}
-
-/* Keep the old exposure solid underneath the new one. Both snapshots
-   include the WebGL canvas, so the masonry and sky change together. */
-html:has(#xjn-muse)::view-transition-old(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-html:has(#xjn-muse)::view-transition-new(root) {
-  mix-blend-mode: normal;
-  mask-image: linear-gradient(103deg, transparent 41%, black 59%);
-  mask-size: 360% 100%;
-  animation: museum-exposure 1100ms cubic-bezier(0.42, 0, 0.35, 1) both;
-}
-html:has(#xjn-muse:not([data-night]))::view-transition-new(root) {
-  mask-image: linear-gradient(103deg, black 41%, transparent 59%);
-  animation-direction: reverse;
-}
-html:has(#xjn-muse)::view-transition-group(root) {
-  animation: museum-twilight 1100ms ease-in-out both;
-}
-@keyframes museum-exposure {
-  from {
-    mask-position: 0% 0;
-  }
-  to {
-    mask-position: 100% 0;
-  }
-}
-@keyframes museum-twilight {
-  45% {
-    filter: sepia(0.32) saturate(1.4) brightness(0.94);
-  }
 }

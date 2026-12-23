@@ -1,11 +1,11 @@
 // A single static layer behind the transparent scene, with no idle render loop.
 export function drawStars(canvas) {
   const w = (canvas.width = 2048)
-  const h = (canvas.height = 1440)
+  const h = (canvas.height = 2048)
   const ctx = canvas.getContext('2d')
   let seed = 9872
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < 1650; i++) {
+  for (let i = 0; i < 3200; i++) {
     const x = random() * w,
       y = random() * h
     const r = 0.45 + Math.pow(random(), 6) * 1.55

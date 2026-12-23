@@ -431,3 +431,29 @@ it('follows system appearance until the visitor chooses a theme', async () => {
     vi.unstubAllGlobals()
   }
 })
+
+it('reverses the daylight clock from its current exposure and stops at dawn', async () => {
+  const { useDaylight } = await import('../composables/useDaylight')
+  const { ref } = await import('vue')
+  let tick
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    tick = callback
+    return 1
+  })
+  vi.spyOn(performance, 'now').mockReturnValue(0)
+  const night = ref(false)
+  const page = mount({ setup: () => ({ phase: useDaylight(night) }), template: '<div />' })
+  night.value = true
+  await nextTick()
+  tick(1600)
+  expect(page.vm.phase).toBeCloseTo(0.5)
+  vi.mocked(performance.now).mockReturnValue(1600)
+  night.value = false
+  await nextTick()
+  expect(page.vm.phase).toBeCloseTo(0.5)
+  tick(2400)
+  expect(page.vm.phase).toBeGreaterThan(0)
+  expect(page.vm.phase).toBeLessThan(0.5)
+  tick(3200)
+  expect(page.vm.phase).toBe(0)
+})

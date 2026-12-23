@@ -3,7 +3,7 @@ import { buildMuseum } from './architecture'
 import { rooms, position, station, flight, easeOut } from './route'
 
 function lighting(scene) {
-  const day = new T.Color(0xf9ecde)
+  const tint = new T.Color()
   const sky = new T.HemisphereLight(0xfff7f5, 0xffd5b6, 1.32)
   scene.add(sky)
   const sun = new T.DirectionalLight(0xfff2df, 3.16)
@@ -19,19 +19,26 @@ function lighting(scene) {
   const skylight = new T.DirectionalLight(0xfff7ee, 0.72)
   skylight.position.set(12, 18, 4)
   scene.add(skylight)
-  return (night) => {
-    scene.background = night ? null : day
-    sky.color.set(night ? 0x92baff : 0xfff7f5)
-    sky.groundColor.set(night ? 0x494878 : 0xffd5b6)
-    sky.intensity = night ? 0.28 : 1.32
-    sun.color.set(night ? 0x83acff : 0xfff2df)
-    sun.intensity = night ? 0.67 : 3.16
-    skylight.color.set(night ? 0x709aff : 0xfff7ee)
-    skylight.intensity = night ? 0.25 : 0.72
+  const { smoothstep, lerp } = T.MathUtils
+  return (phase) => {
+    // Lower the sun to the horizon. As it sets, the moon takes over
+    // the shadow map and the cooler indirect sky light continues to fade.
+    const sunset = smoothstep(phase, 0, 0.56)
+    const moon = smoothstep(phase, 0.56, 1)
+    const dusk = sunset - moon
+    const dark = smoothstep(phase, 0.18, 0.91)
+    sky.color.set(0xfff7f5).lerp(tint.set(0x92baff), dark)
+    sky.groundColor.set(0xffd5b6).lerp(tint.set(0x494878), dark)
+    sky.intensity = lerp(1.32, 0.28, dark)
+    sun.position.set(-22 - 16 * dusk, 37 - 28 * dusk, 31 - 12 * dusk)
+    sun.color.set(0xfff2df).lerp(tint.set(0xff8a39), sunset).lerp(tint.set(0x83acff), moon)
+    sun.intensity = 3.16 * (1 - smoothstep(phase, 0.23, 0.58)) + 0.67 * moon
+    skylight.color.set(0xfff7ee).lerp(tint.set(0x709aff), dark)
+    skylight.intensity = lerp(0.72, 0.25, dark)
     scene.traverse(({ material }) => {
-      if (material?.userData.night) material.userData.night.value = night
-      if (material?.userData.mural) material.color.set(night ? 0x7685b0 : 0xffffff)
-      if (material?.isShadowMaterial) material.color.set(night ? 0x010613 : 0x7c4626)
+      if (material?.userData.night) material.userData.night.value = phase
+      if (material?.userData.mural) material.color.set(0xffffff).lerp(tint.set(0x7685b0), dark)
+      if (material?.isShadowMaterial) material.color.set(0x7c4626).lerp(tint.set(0x010613), dark)
     })
   }
 }
@@ -100,7 +107,7 @@ export function sceneBounds(base, b, viewportWidth, hall) {
   }
 }
 
-export function createWorld(root, initial, night = false) {
+export function createWorld(root, initial, phase = 0) {
   const canvas = root.querySelector('.world')
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
   if (!context) return
@@ -123,7 +130,7 @@ export function createWorld(root, initial, night = false) {
     if (!disposed && !frame) render()
   })
 
-  illuminate(night)
+  illuminate(phase)
   const gamePlates = scene.getObjectByName('game-plates')
   // Desktop keeps the plates under the live games throughout the handoff.
   // On phones the games stack below the title, so fade the plates out there.
@@ -304,7 +311,8 @@ export function createWorld(root, initial, night = false) {
   canvas.addEventListener('webglcontextrestored', ready)
   return {
     move,
-    setNight(value) {
+    setDaylight(value) {
+      renderer.shadowMap.needsUpdate = true
       illuminate(value)
       if (!frame) render()
     },

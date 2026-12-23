@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { ArrowLeft, ArrowRight, Moon, Sun } from '@lucide/vue'
 import IndexDrawer from './components/IndexDrawer.vue'
 import MuseumEntrance from './components/MuseumEntrance.vue'
@@ -7,6 +7,7 @@ import TimeMachine from './components/TimeMachine.vue'
 import { t, isChinese, toggleLocale } from './data/locale'
 import { REPOSITORIES, SCENES, ASSISTANT_EMAIL, GITHUB_URL } from './data/site'
 import { galleries, titles } from './data/galleries'
+import { useDaylight } from './composables/useDaylight'
 import { useMuseumCamera } from './composables/useMuseumCamera'
 import './styles/museum.css'
 import './styles/night.css'
@@ -29,41 +30,24 @@ try {
 }
 const night = ref(manualTheme === null ? scheme.matches : manualTheme === '1')
 
-function changeLight(value) {
-  if (value === night.value) return
-  const apply = () => {
-    night.value = value
-    return nextTick()
-  }
-  if (!museum.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    apply()
-  } else if (document.startViewTransition) {
-    document.startViewTransition(apply)
-  } else {
-    apply()
-    museum.value.animate?.([{ opacity: 0.45 }, { opacity: 1 }], {
-      duration: 650,
-      easing: 'ease-out',
-    })
-  }
-}
+const phase = useDaylight(night)
 
 function followSystem() {
-  if (manualTheme === null) changeLight(scheme.matches)
+  if (manualTheme === null) night.value = scheme.matches
 }
 scheme.addEventListener?.('change', followSystem)
 onBeforeUnmount(() => scheme.removeEventListener?.('change', followSystem))
 
 function toggleNight() {
   manualTheme = night.value ? '0' : '1'
-  changeLight(manualTheme === '1')
+  night.value = manualTheme === '1'
   try {
     localStorage.setItem(themeKey, manualTheme)
   } catch {
     /* Keep this visit's choice in memory. */
   }
 }
-useMuseumCamera(museum, room, night)
+useMuseumCamera(museum, room, phase)
 const seen = ref(new Set())
 const fromLobby = ref(false)
 function visit() {
@@ -94,10 +78,14 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
 </script>
 <template>
   <SpatialArchive v-if="archive" />
-  <div v-else id="xjn-muse" ref="museum" :data-night="night || null">
-    <canvas v-if="night" class="stars" aria-hidden="true" v-stars />
+  <div v-else id="xjn-muse" ref="museum" :data-night="phase >= 0.5 || null">
+    <div v-if="phase > 0" class="sky" aria-hidden="true" :style="{ '--phase': phase }">
+      <div class="sunset"></div>
+      <div class="night-sky"></div>
+      <canvas class="stars" v-stars />
+    </div>
     <canvas class="world" aria-hidden="true"></canvas>
-    <header class="bar">
+    <header class="bar" :data-dusk="phase >= 0.29 || null">
       <a class="brand" href="#museum">
         <img src="/observatory.svg" width="34" height="34" alt="" />
         项佳男 <span class="mono wide">XIANG JIANAN</span>
