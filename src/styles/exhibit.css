@@ -130,17 +130,21 @@
   box-shadow: 0 4px 16px #1c110b13;
   font-size: 13px;
 }
-#xjn-muse .view-controls button {
+#xjn-muse .view-controls :is(button, a) {
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 34px;
-  min-height: 34px;
+  min-height: 38px;
   gap: 4px;
   border-radius: 22px;
 }
-#xjn-muse .view-controls button:hover {
-  background: var(--line);
+#xjn-muse .view-controls :is(button, a):is(:hover, :focus-visible) {
+  color: var(--sun);
+  background: color-mix(in srgb, var(--sun) 10%, transparent);
+}
+#xjn-muse .view-controls :is(button, a):active {
+  background: color-mix(in srgb, var(--sun) 18%, transparent);
 }
 #xjn-muse .view-name {
   padding-right: 14px;
@@ -158,10 +162,25 @@
   cursor: ew-resize;
   min-width: 0;
 }
-#xjn-muse .view-controls .return-work {
-  background: var(--ink);
-  color: var(--paper);
-  padding-inline: 12px;
+#xjn-muse .view-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+#xjn-muse .view-actions::before {
+  content: '';
+  height: 18px;
+  width: 1px;
+  margin-right: 5px;
+  background: var(--line);
+}
+#xjn-muse .view-actions :is(button, a) {
+  padding-inline: 11px;
+  gap: 6px;
+}
+#xjn-muse .view-actions svg {
+  color: var(--sun);
 }
 #xjn-muse .work button {
   display: block;
@@ -180,16 +199,6 @@
 @container (max-width:570px) {
   #xjn-muse .chamber.exhibit {
     --rest: calc(100cqw / 1.22);
-  }
-  #xjn-muse .view-name {
-    display: none;
-  }
-  #xjn-muse .view-controls {
-    padding-left: 6px;
-    gap: 2px;
-  }
-  #xjn-muse .view-controls input {
-    width: 27cqw;
   }
   #xjn-muse .enter-work span {
     padding: 6px 10px;
@@ -213,7 +222,7 @@
 #xjn-muse .exhibit .phone-exhibit button[aria-pressed='true'] {
   color: white;
 }
-#xjn-muse .external-work {
+#xjn-muse .work .external-work {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -221,17 +230,15 @@
   height: 34px;
   border-radius: 50%;
   color: var(--muted);
+  float: right;
+  margin-top: -4px;
 }
-#xjn-muse .external-work:hover {
+#xjn-muse .work .external-work:hover {
   background: var(--line);
   color: var(--sun);
 }
 #xjn-muse .work h3 {
   font-size: clamp(17px, 1.4cqw, 23px);
-}
-#xjn-muse .work .external-work {
-  float: right;
-  margin-top: -4px;
 }
 #xjn-muse .work:only-child button {
   width: auto;
@@ -244,23 +251,30 @@
     --close: max(380px, 65svh);
   }
 }
-@container (max-width:570px) {
-  #xjn-muse .view-controls button,
-  #xjn-muse .view-controls .external-work {
-    min-width: 30px;
+@container (max-width:740px) {
+  #xjn-muse .view-controls {
+    padding: 3px 5px;
+    gap: 2px;
   }
   #xjn-muse .view-controls input {
-    width: 24cqw;
+    width: min(24cqw, 120px);
+  }
+  #xjn-muse .view-actions :is(button, a) {
+    min-height: 42px;
+    padding-inline: 8px;
+    gap: 3px;
+  }
+  #xjn-muse .view-controls :is(.action-detail, .view-name) {
+    display: none;
   }
 }
-#xjn-muse .view-controls .external-work {
-  width: auto;
-  padding: 0 8px;
-  gap: 6px;
-}
-@container (max-width:680px) {
-  #xjn-muse .view-controls .external-work span {
+@container (max-width:374px) {
+  #xjn-muse .view-actions svg {
     display: none;
+  }
+  #xjn-muse .view-actions :is(button, a) {
+    padding-inline: 6px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

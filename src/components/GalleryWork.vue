@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import { ZoomIn, ZoomOut, RotateCcw, X, ExternalLink } from '@lucide/vue'
+import { ZoomIn, ZoomOut, RotateCcw, ArrowUpRight, ArrowDownLeft, ExternalLink } from '@lucide/vue'
 import { t } from '../data/locale'
 import { titles } from '../data/galleries'
 import PhoneExhibit from './PhoneExhibit.vue'
@@ -245,16 +245,29 @@ onBeforeUnmount(() => {
     >
       <RotateCcw :size="15" />
     </button>
-    <a
-      class="external-work"
-      :href="work.liveUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      :title="t('Open in new tab', '在新标签页打开')"
-      :aria-label="t('Open in new tab', '在新标签页打开')"
-      ><ExternalLink :size="16" /><span>{{ t('New tab', '新标签页') }}</span></a
-    >
-    <button class="return-work" @click="leave"><X :size="15" />{{ t('Back', '退回') }}</button>
+    <div class="view-actions">
+      <a
+        class="external-work"
+        :href="work.liveUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        :title="t('Open in new tab', '在新标签页打开')"
+        :aria-label="t('Open in new tab', '在新标签页打开')"
+      >
+        <ArrowUpRight :size="17" /><span>{{ t('New tab', '新标签页') }}</span>
+      </a>
+      <button
+        class="return-work"
+        :aria-label="t('Return to gallery', '返回展厅')"
+        :title="t('Return to gallery', '返回展厅')"
+        @click="leave"
+      >
+        <ArrowDownLeft :size="17" /><span
+          >{{ t('Back', '返回')
+          }}<span class="action-detail">{{ t(' to gallery', '展厅') }}</span></span
+        >
+      </button>
+    </div>
   </div>
   <small
     class="pan-hint"
