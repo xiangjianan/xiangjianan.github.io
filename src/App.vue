@@ -3,10 +3,11 @@ import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 
 import { ArrowLeft, ArrowRight, Moon, Sun } from '@lucide/vue'
 import IndexDrawer from './components/IndexDrawer.vue'
 import MuseumEntrance from './components/MuseumEntrance.vue'
+import GalleryWork from './components/GalleryWork.vue'
 import TimeMachine from './components/TimeMachine.vue'
 import { t, isChinese, toggleLocale } from './data/locale'
 import { REPOSITORIES, SCENES, ASSISTANT_EMAIL, GITHUB_URL } from './data/site'
-import { galleries, titles } from './data/galleries'
+import { galleries } from './data/galleries'
 import { useDaylight } from './composables/useDaylight'
 import { useMuseumCamera } from './composables/useMuseumCamera'
 import './styles/museum.css'
@@ -17,6 +18,41 @@ const SpatialArchive = defineAsyncComponent(() => import('./SpatialArchive.vue')
 const route = ref(location.hash.slice(1))
 const archive = computed(() => SCENES.some((s) => s.id === route.value))
 const drawer = ref(false)
+const galleryViews = ref([])
+const galleryWork = computed(() => galleryViews.value.find((view) => view.id === room.value?.id))
+const viewKey = 'xiangjianan:museum-views'
+const views = ref({})
+try {
+  const saved = JSON.parse(localStorage.getItem(viewKey))
+  if (saved && typeof saved === 'object') views.value = saved
+} catch {
+  /* Use in-memory preferences. */
+}
+function remember(id, view) {
+  views.value[id] = view
+  views.value.distance = view.distance
+  try {
+    localStorage.setItem(viewKey, JSON.stringify(views.value))
+  } catch {
+    /* The current visit still retains every room. */
+  }
+}
+let pendingWork
+function openWork(id, name) {
+  drawer.value = false
+  if (room.value?.id === id) {
+    galleryWork.value?.visit(name)
+  } else {
+    pendingWork = { id, name }
+    location.hash = id
+  }
+}
+function arrive() {
+  if (pendingWork && pendingWork.id === room.value?.id && galleryWork.value) {
+    galleryWork.value.visit(pendingWork.name)
+    pendingWork = null
+  }
+}
 const museum = ref(null)
 const room = computed(() => galleries.find((g) => g.id === route.value))
 const vStars = { mounted: drawStars }
@@ -47,7 +83,7 @@ function toggleNight() {
     /* Keep this visit's choice in memory. */
   }
 }
-useMuseumCamera(museum, room, phase)
+const connectRadio = useMuseumCamera(museum, room, phase, arrive)
 const seen = ref(new Set())
 const fromLobby = ref(false)
 function visit() {
@@ -61,15 +97,24 @@ function navigate() {
     !!museum.value?.classList.contains('has-world') &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   visit()
+  if (pendingWork?.id !== room.value?.id) pendingWork = null
   if (!archive.value) window.scrollTo({ top: 0, behavior: 'instant' })
 }
 visit()
 onMounted(() => window.addEventListener('hashchange', navigate))
 onBeforeUnmount(() => window.removeEventListener('hashchange', navigate))
-const works = computed(
-  () =>
-    room.value?.works?.map((name) => REPOSITORIES.find((w) => w.name === name)).filter(Boolean) ||
-    [],
+// Append in visit order. Moving even a keyed iframe to another DOM position
+// would reset its browsing context and interrupt a playing station.
+const visited = computed(() =>
+  Array.from(seen.value, (id) => {
+    const gallery = galleries.find((g) => g.id === id)
+    return {
+      gallery,
+      works: (gallery.works ?? [])
+        .map((name) => REPOSITORIES.find((w) => w.name === name))
+        .filter(Boolean),
+    }
+  }),
 )
 const previous = computed(
   () => galleries[(galleries.indexOf(room.value) + galleries.length - 1) % galleries.length],
@@ -78,7 +123,7 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
 </script>
 <template>
   <SpatialArchive v-if="archive" />
-  <div v-else id="xjn-muse" ref="museum" :data-night="phase >= 0.5 || null">
+  <div v-else id="xjn-muse" ref="museum" @arrived="arrive" :data-night="phase >= 0.5 || null">
     <div v-if="phase > 0" class="sky" aria-hidden="true" :style="{ '--phase': phase }">
       <div class="sunset"></div>
       <div class="night-sky"></div>
@@ -107,8 +152,14 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
     </header>
     <main>
       <MuseumEntrance key="museum" v-if="!room" :seen="seen" />
-      <section v-else class="show" :key="room.id" :data-room="room.id">
-        <nav class="passage">
+      <section
+        v-for="{ gallery, works } in visited"
+        :key="gallery.id"
+        v-show="gallery.id === room?.id"
+        :class="{ show: gallery.id === room?.id }"
+        :data-room="gallery.id"
+      >
+        <nav v-if="gallery.id === room?.id" class="passage">
           <a :aria-label="t(previous.en, previous.zh)" :href="'#' + previous.id"
             ><ArrowLeft aria-hidden="true" :stroke-width="1.7" /><span>{{
               t(previous.en, previous.zh)
@@ -123,29 +174,30 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
             ><ArrowRight aria-hidden="true" :stroke-width="1.7"
           /></a>
         </nav>
-        <TimeMachine v-if="room.games" :from-lobby="fromLobby" />
+        <TimeMachine v-if="gallery.games" :from-lobby="fromLobby" />
+        <GalleryWork
+          ref="galleryViews"
+          v-else-if="works.length && gallery.cover"
+          :room="gallery"
+          :active="gallery.id === room?.id"
+          :saved="views[gallery.id] ?? { distance: views.distance }"
+          @remember="remember"
+          @radio="connectRadio"
+          :works="works"
+        />
         <template v-else>
           <div class="chamber">
             <img
               class="architecture"
-              :src="'./architecture/' + room.id + '.webp'"
+              :src="'./architecture/' + gallery.id + '.webp'"
               alt=""
               fetchpriority="high"
             />
-            <a
-              v-if="works.length && room.cover"
-              class="framed"
-              :href="works[0].liveUrl"
-              target="_blank"
-              rel="noopener"
-            >
-              <img :src="'./plates/' + room.cover + '.jpg'" :alt="t(...titles[works[0].name])" />
-            </a>
-            <div v-else-if="room.drafts" class="sketches" aria-hidden="true">
+            <div v-if="gallery.drafts" class="sketches" aria-hidden="true">
               <img v-for="n of [1, 2]" :key="n" :src="'./plates/sketch-' + n + '.svg'" alt="" />
             </div>
           </div>
-          <div v-if="room.drafts" class="drafts">
+          <div v-if="gallery.drafts" class="drafts">
             <article>
               <span class="mono red">02.05　/　BLIND SPOT</span>
               <h3>{{ t('Blind spot', '盲点模式') }}</h3>
@@ -179,17 +231,6 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
               }}　/　2026.02.15</small
             >
           </div>
-          <div v-else-if="works.length" class="collection">
-            <article v-for="(w, i) in works" :key="w.name" class="work">
-              <a :href="w.liveUrl || w.href" target="_blank" rel="noopener">
-                <h3>{{ t(...titles[w.name]) }} ↗</h3>
-                <p>{{ t(w.descEn, w.descZh) }}</p>
-              </a>
-              <a v-if="!i" class="source" :href="w.href" target="_blank" rel="noopener"
-                >GitHub ↗</a
-              >
-            </article>
-          </div>
         </template>
       </section>
     </main>
@@ -205,5 +246,5 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
       </div>
     </footer>
   </div>
-  <IndexDrawer :open="drawer" @close="drawer = false" />
+  <IndexDrawer :open="drawer" @visit="openWork" @close="drawer = false" />
 </template>

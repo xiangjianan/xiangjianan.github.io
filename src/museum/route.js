@@ -188,3 +188,11 @@ export function flight(start, end, incoming) {
   }
   return { at, length, duration, progress }
 }
+
+const windowSeat = station('window')
+
+// A little sound reaches even the farthest corner of the courtyard.
+export function radioGain({ x, y, z }) {
+  const metres = Math.hypot(Math.max(0, windowSeat.x - x), windowSeat.y - y, windowSeat.z - z)
+  return 0.08 + 0.92 / (1 + (metres / 5) ** 2)
+}

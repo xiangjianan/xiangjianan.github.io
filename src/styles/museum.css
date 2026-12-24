@@ -335,34 +335,10 @@ html:has(#xjn-muse) {
     5px 9px 11px #42220957,
     12px 17px 24px #68461a44;
 }
-#xjn-muse .framed img {
+#xjn-muse .framed .plate {
   display: block;
   width: 100%;
   box-shadow: 0 0 0 1px #60311d24;
-}
-#xjn-muse .framed::after {
-  content: '↗';
-  position: absolute;
-  top: 8%;
-  right: 5%;
-  display: grid;
-  place-items: center;
-  width: clamp(24px, 2.8cqw, 40px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--sun);
-  box-shadow: 0 2px 9px #3d230c45;
-  font: 500 clamp(16px, 1.6cqw, 22px) var(--sans);
-  opacity: 0;
-}
-#xjn-muse .framed:is(:hover, :focus-visible)::after {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  #xjn-muse .framed::after {
-    transition: opacity 0.2s;
-  }
 }
 #xjn-muse .sketches {
   display: flex;
@@ -405,9 +381,6 @@ html:has(#xjn-muse) {
   line-height: 1.8;
   margin: 8px 0;
   font-size: 14px;
-}
-#xjn-muse .source {
-  font-size: 12px;
 }
 #xjn-muse .drafts {
   flex-wrap: wrap;

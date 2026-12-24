@@ -1,8 +1,11 @@
-import { watch } from 'vue'
+import { watch, onBeforeUnmount } from 'vue'
+import { roomSound } from '../museum/radio'
 import '../styles/camera.css'
 
-export function useMuseumCamera(museum, room, phase) {
+export function useMuseumCamera(museum, room, phase, arrive) {
   let world
+  const sound = roomSound()
+  onBeforeUnmount(() => sound.connect(null))
   watch(
     museum,
     async (root, _, cleanup) => {
@@ -19,7 +22,7 @@ export function useMuseumCamera(museum, room, phase) {
       })
       try {
         const { createWorld } = await import('../museum/world')
-        if (!closed) world = createWorld(root, room.value?.id, phase.value)
+        if (!closed) world = createWorld(root, room.value?.id, phase.value, sound.setGain)
       } catch (error) {
         console.warn('3D museum unavailable. Using the illustrated floor plan.', error)
       } finally {
@@ -30,5 +33,14 @@ export function useMuseumCamera(museum, room, phase) {
     { flush: 'post' },
   )
   watch(phase, (value) => world?.setDaylight(value))
-  watch(room, (next) => world?.move(next?.id), { flush: 'post' })
+  watch(
+    room,
+    (next) => {
+      if (!world) sound.setGain(next?.id === 'window' ? 1 : 0.15)
+      world?.move(next?.id)
+      if (!museum.value?.classList.contains('travelling')) arrive()
+    },
+    { flush: 'post' },
+  )
+  return sound.connect
 }

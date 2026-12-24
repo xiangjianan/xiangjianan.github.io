@@ -17,7 +17,7 @@ onMounted(() => {
   }
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(([entry]) => {
-    scale.value = entry.contentRect.width / 390
+    if (entry.contentRect.width) scale.value = entry.contentRect.width / 390
   })
   observer.observe(screen.value)
 })

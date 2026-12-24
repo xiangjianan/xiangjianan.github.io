@@ -4,11 +4,19 @@ import { ArrowUpRight, Search, X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
 import { CATEGORIES, REPOSITORIES, REPOSITORIES_URL } from '../data/site'
 import { t } from '../data/locale'
+import { galleries } from '../data/galleries'
 
 defineProps({
   open: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'visit'])
+
+function visit(event, item) {
+  const gallery = galleries.find(g => g.works?.includes(item.name))
+  if (!gallery) return
+  event.preventDefault()
+  emit('visit', gallery.id, item.name)
+}
 
 const dialog = ref(null)
 const closeButton = ref(null)
@@ -127,6 +135,7 @@ watch(dialog, (modal, _, onCleanup) => {
               v-if="item.liveUrl"
               class="drawer-action primary"
               :href="item.liveUrl"
+              @click="visit($event, item)"
               :aria-label="t(`Visit ${item.name}`, `访问 ${item.name}`)"
               target="_blank"
               rel="noopener noreferrer"

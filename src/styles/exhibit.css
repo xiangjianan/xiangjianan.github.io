@@ -1,0 +1,275 @@
+#xjn-muse .chamber.exhibit {
+  --rest: calc(min(90cqw, max(850px, 133svh)) / 2.2);
+  --close: max(440px, min(72svh, 860px));
+  height: calc(var(--rest) * (1 - var(--near)) + var(--close) * var(--near));
+  aspect-ratio: auto;
+  overflow-anchor: none;
+}
+#xjn-muse .exhibit .framed.live {
+  width: calc(var(--frame-width, 32%) * (1 - var(--near)) + 96% * var(--near));
+  height: calc(var(--frame-height, 46%) * (1 - var(--near)) + (100% - 24px) * var(--near));
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+}
+#xjn-muse .exhibit .live .plate {
+  display: none;
+}
+#xjn-muse .enter-work {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 6%;
+  cursor: zoom-in;
+}
+#xjn-muse .enter-work span,
+#xjn-muse .view-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  line-height: 1.25;
+  border-radius: 40px;
+}
+#xjn-muse .enter-work span {
+  color: #fff5df;
+  background: #2f211beb;
+  border: 1px solid #ffdfab85;
+  padding: 9px 16px;
+  box-shadow: 0 3px 14px #38160447;
+  font-size: clamp(12px, 1cqw, 15px);
+  transition: background 0.2s;
+}
+#xjn-muse .enter-work:is(:hover, :focus-visible) span {
+  background: #a54019;
+}
+#xjn-muse .enter-work:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+#xjn-muse .work-page {
+  --rim: clamp(5px, 0.7cqw, 11px);
+  position: absolute;
+  inset: var(--rim);
+  background: #fcf9f2;
+  color: #44372b;
+  box-shadow:
+    0 0 0 1px #d1b383,
+    0 0 0 4px #fff4db,
+    0 0 0 5px #be9157,
+    0 0 0 var(--rim) #563724,
+    0 10px 26px #27100057;
+}
+#xjn-muse .work-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--paper) center / cover no-repeat;
+}
+#xjn-muse .work-poster span {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  font-size: 13px;
+}
+#xjn-muse .page-scroll:not(.ready) {
+  pointer-events: none;
+}
+#xjn-muse .view-controls,
+#xjn-muse .collection {
+  overflow-anchor: none;
+}
+#xjn-muse .page-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+#xjn-muse .page-scroll.ready {
+  opacity: 1;
+}
+#xjn-muse .page-scroll > div {
+  position: relative;
+  overflow: clip;
+}
+#xjn-muse .page-scroll iframe {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  border: 0;
+  background: white;
+  color-scheme: light;
+  max-width: none;
+}
+#xjn-muse .view-controls {
+  position: relative;
+  margin: 8px auto 0;
+  width: max-content;
+  max-width: 96%;
+  padding: 4px 8px 4px 18px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 16px #1c110b13;
+  font-size: 13px;
+}
+#xjn-muse .view-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  gap: 4px;
+  border-radius: 22px;
+}
+#xjn-muse .view-controls button:hover {
+  background: var(--line);
+}
+#xjn-muse .view-name {
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+  font: 600 15px var(--ser);
+}
+#xjn-muse .view-name small {
+  color: var(--muted);
+  font: 12px var(--sans);
+  margin-left: 8px;
+}
+#xjn-muse .view-controls input {
+  width: clamp(94px, 13cqw, 200px);
+  accent-color: var(--sun);
+  cursor: ew-resize;
+  min-width: 0;
+}
+#xjn-muse .view-controls .return-work {
+  background: var(--ink);
+  color: var(--paper);
+  padding-inline: 12px;
+}
+#xjn-muse .work button {
+  display: block;
+  text-align: inherit;
+  width: calc(100% - 36px);
+}
+#xjn-muse .work button[aria-pressed='true'] h3 {
+  color: var(--sun);
+}
+@container (max-width:800px) {
+  #xjn-muse .chamber.exhibit {
+    --rest: calc(100cqw / 1.5);
+    --close: max(380px, 65svh);
+  }
+}
+@container (max-width:570px) {
+  #xjn-muse .chamber.exhibit {
+    --rest: calc(100cqw / 1.22);
+  }
+  #xjn-muse .view-name {
+    display: none;
+  }
+  #xjn-muse .view-controls {
+    padding-left: 6px;
+    gap: 2px;
+  }
+  #xjn-muse .view-controls input {
+    width: 27cqw;
+  }
+  #xjn-muse .enter-work span {
+    padding: 6px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #xjn-muse .page-scroll {
+    transition: none;
+  }
+}
+#xjn-muse .pan-hint {
+  display: block;
+  text-align: center;
+  margin: 8px auto;
+  color: var(--muted);
+}
+
+#xjn-muse .exhibit .phone-exhibit button:hover {
+  color: #a23519;
+}
+#xjn-muse .exhibit .phone-exhibit button[aria-pressed='true'] {
+  color: white;
+}
+#xjn-muse .external-work {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+#xjn-muse .external-work:hover {
+  background: var(--line);
+  color: var(--sun);
+}
+#xjn-muse .work h3 {
+  font-size: clamp(17px, 1.4cqw, 23px);
+}
+#xjn-muse .work .external-work {
+  float: right;
+  margin-top: -4px;
+}
+#xjn-muse .work:only-child button {
+  width: auto;
+}
+#xjn-muse .chamber.exhibit.desk {
+  --close: max(450px, min(74svh, 890px));
+}
+@container (max-width:800px) {
+  #xjn-muse .chamber.exhibit.desk {
+    --close: max(380px, 65svh);
+  }
+}
+@container (max-width:570px) {
+  #xjn-muse .view-controls button,
+  #xjn-muse .view-controls .external-work {
+    min-width: 30px;
+  }
+  #xjn-muse .view-controls input {
+    width: 24cqw;
+  }
+}
+#xjn-muse .view-controls .external-work {
+  width: auto;
+  padding: 0 8px;
+  gap: 6px;
+}
+@container (max-width:680px) {
+  #xjn-muse .view-controls .external-work span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #xjn-muse.has-world .framed.live,
+  #xjn-muse.has-world .view-controls {
+    transition: opacity 0.32s ease;
+  }
+  #xjn-muse.travelling .framed.live,
+  #xjn-muse.travelling .view-controls {
+    transition: none;
+  }
+}

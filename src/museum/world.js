@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { buildMuseum } from './architecture'
-import { rooms, position, station, flight, easeOut } from './route'
+import { rooms, position, station, flight, easeOut, radioGain } from './route'
 
 function lighting(scene) {
   const tint = new T.Color()
@@ -107,7 +107,7 @@ export function sceneBounds(base, b, viewportWidth, hall) {
   }
 }
 
-export function createWorld(root, initial, phase = 0) {
+export function createWorld(root, initial, phase = 0, setGain) {
   const canvas = root.querySelector('.world')
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
   if (!context) return
@@ -140,7 +140,7 @@ export function createWorld(root, initial, phase = 0) {
     const base = root.getBoundingClientRect()
     const hall = id === 'time-machine' && base.width > 800
     const target = root.querySelector(
-      '.site-plan,.chamber,' + (hall ? '.time-hall' : '.special-title'),
+      '.site-plan,.show .chamber,' + (hall ? '.show .time-hall' : '.show .special-title'),
     )
     const b = target.getBoundingClientRect()
     if (hall && gamePlates && !target.classList.contains('single-game')) {
@@ -149,7 +149,9 @@ export function createWorld(root, initial, phase = 0) {
       )
       alignGamePlates(gamePlates, b, shells)
     }
-    return sceneBounds(base, b, document.documentElement.clientWidth, hall)
+    const bounds = sceneBounds(base, b, document.documentElement.clientWidth, hall)
+    bounds.approach = Number(target.style.getPropertyValue('--near'))
+    return bounds
   }
   function render() {
     const { x, y, w, h, width, height, side, top, bottom } = rect
@@ -159,6 +161,10 @@ export function createWorld(root, initial, phase = 0) {
       transform: 'translate3d(' + x + 'px,' + y + 'px,0)',
     })
     camera.position.set(...position(pose))
+    // Step toward the display as the framed page comes forward. Preserve
+    // enough of the side aisles to keep the surrounding room recognizable.
+    camera.position.x += Math.sin(pose.yaw) * rect.approach * 1.25
+    setGain?.(radioGain(camera.position))
     camera.rotation.set(pose.pitch, -pose.yaw, 0, 'YXZ')
     camera.near = 0.16 + 0.65 * pose.lift
     camera.aspect = width / height
@@ -177,7 +183,7 @@ export function createWorld(root, initial, phase = 0) {
     // HTML links use the safe area as their containing block.
     camera.clearViewOffset()
     if (!frame && id) {
-      const link = root.querySelector('.chamber .framed')
+      const link = root.querySelector('.show .chamber .framed')
       const wing = scene.getObjectByName(id)
       if (link && wing?.userData.frame) {
         for (const [key, value] of Object.entries(projectFrame(wing, camera))) {
@@ -204,7 +210,10 @@ export function createWorld(root, initial, phase = 0) {
     plateOpacity = targetOpacity()
     resize(rect.w, rect.h, Math.min(devicePixelRatio, 2, Math.sqrt(6000000 / (rect.w * rect.h))))
     render()
-    root.classList.remove('travelling')
+    if (root.classList.contains('travelling')) {
+      root.classList.remove('travelling')
+      root.dispatchEvent(new Event('arrived'))
+    }
   }
   function move(next) {
     const origin = pose,
@@ -294,12 +303,22 @@ export function createWorld(root, initial, phase = 0) {
     root.classList.add('has-world')
     settle()
   }
+  let resizeTimer
   const observer = new ResizeObserver(() => {
     if (frame || context.isContextLost()) return
     // Returning from solo can move both prints without resizing the canvas.
     if (id === 'time-machine') return settle()
     const bounds = measure()
-    if (Object.keys(bounds).some((key) => Math.abs(bounds[key] - rect[key]) > 0.25)) settle()
+    // During a continuous approach, keep one drawing buffer and only
+    // resize it after the slider or easing motion has settled.
+    if (bounds.approach !== rect.approach) {
+      rect = bounds
+      render()
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => {
+        if (!frame && !context.isContextLost()) settle()
+      }, 120)
+    } else if (Object.keys(bounds).some((key) => Math.abs(bounds[key] - rect[key]) > 0.25)) settle()
   })
   ready()
   observer.observe(document.documentElement)
@@ -317,6 +336,7 @@ export function createWorld(root, initial, phase = 0) {
       if (!frame) render()
     },
     dispose() {
+      clearTimeout(resizeTimer)
       disposed = true
       lost()
       observer.disconnect()

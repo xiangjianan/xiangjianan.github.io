@@ -11,7 +11,7 @@ import {
 } from 'three'
 import { buildingVolume } from '../museum/occlusion'
 import { buildMuseum } from '../museum/architecture'
-import { rooms, doorway, eye, position, station, flight, wings } from '../museum/route'
+import { radioGain, rooms, doorway, eye, position, station, flight, wings } from '../museum/route'
 import { afterEach, it, expect, vi } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
@@ -22,6 +22,7 @@ import { galleries } from '../data/galleries'
 enableAutoUnmount(afterEach)
 afterEach(() => {
   history.replaceState(null, '', '/')
+  localStorage.removeItem('xiangjianan:museum-views')
   vi.restoreAllMocks()
 })
 it('links all galleries to real projects, archived ideas or playable games', async () => {
@@ -36,9 +37,10 @@ it('links all galleries to real projects, archived ideas or playable games', asy
     window.dispatchEvent(new Event('hashchange'))
     await nextTick()
     if (room.works) {
-      expect(wrapper.findAll('.work')).toHaveLength(room.works.length)
-      for (const link of wrapper.findAll('.work a'))
-        expect(link.attributes('href')).toMatch(/^https:/)
+      expect(wrapper.findAll('.show .work')).toHaveLength(room.works.length)
+      expect(wrapper.findAll('.show .work button')).toHaveLength(room.works.length)
+      expect(wrapper.findAll('.show .work a[target="_blank"]')).toHaveLength(room.works.length)
+      expect(wrapper.find('.show iframe').exists()).toBe(false)
     } else if (room.id === 'unfinished') expect(wrapper.get('.drafts').text()).toContain('盲点模式')
   }
   expect(wrapper.text()).toContain('已探索　6 / 6')
@@ -212,7 +214,7 @@ it('preserves the floor plan and all six rooms without any exhibits', async () =
       history.replaceState(null, '', '/#' + room.id)
       window.dispatchEvent(new Event('hashchange'))
       await nextTick()
-      expect(wrapper.get('.architecture').attributes('src')).toContain(room.id + '.webp')
+      expect(wrapper.get('.show .architecture').attributes('src')).toContain(room.id + '.webp')
       expect(wrapper.findAll('.work,.drafts,iframe,.framed')).toHaveLength(0)
       expect(wrapper.findAll('.passage a')).toHaveLength(2)
     }
@@ -363,7 +365,8 @@ it('keeps navigation and the current notes link usable without WebGL', async () 
   window.dispatchEvent(new Event('hashchange'))
   await nextTick()
   expect(wrapper.classes()).not.toContain('travelling')
-  expect(wrapper.get('.framed').attributes('href')).toBe('https://jindou-blog.pages.dev')
+  await wrapper.get('.enter-work').trigger('click')
+  expect(wrapper.get('.work-page iframe').attributes('src')).toBe('https://jindou-blog.pages.dev')
   expect(wrapper.get('.framed img').attributes('src')).toContain('jindou-blog.jpg')
 })
 
@@ -456,4 +459,72 @@ it('reverses the daylight clock from its current exposure and stops at dawn', as
   expect(page.vm.phase).toBeLessThan(0.5)
   tick(3200)
   expect(page.vm.phase).toBe(0)
+})
+
+it('keeps a live exhibit mounted while approaching, adjusting and returning', async () => {
+  history.replaceState(null, '', '/#studio')
+  const page = mount(App)
+  await page.get('.enter-work').trigger('click')
+  const frame = page.get('.work-page iframe')
+  expect(frame.attributes('src')).toBe('./exhibits/minidesk/index.html')
+  expect(frame.attributes('sandbox')).not.toContain('allow-popups')
+  await page.get('.view-controls input').setValue('0.431')
+  expect(page.get('.chamber').element.style.getPropertyValue('--near')).toBe('0.431')
+  await page.get('.return-work').trigger('click')
+  expect(page.get('.work-page').element.hasAttribute('inert')).toBe(true)
+  await page.get('.enter-work').trigger('click')
+  expect(page.get('iframe').element).toBe(frame.element)
+  await page.findAll('.work button')[1].trigger('click')
+  expect(page.find('iframe').exists()).toBe(false)
+  await page.findAll('.phone-tabs button')[2].trigger('click')
+  expect(page.get('.phone-shot').attributes('src')).toContain('history')
+  await page.findAll('.work button')[2].trigger('click')
+  expect(page.get('iframe').attributes('src')).toMatch(/loom/)
+  expect(location.hash).toBe('#studio')
+})
+
+it('keeps gallery browsing contexts in place and remembers per-room approach distances', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  history.replaceState(null, '', '/#window')
+  const page = mount(App)
+  async function visit(id) {
+    history.replaceState(null, '', '/#' + id)
+    window.dispatchEvent(new Event('hashchange'))
+    await nextTick()
+    await nextTick()
+  }
+  await page.get('.enter-work').trigger('click')
+  const radio = page.get('iframe').element
+  expect(radio.src).toContain('/exhibits/radio/')
+  await page.get('.show input').setValue('0.69')
+  await visit('studio')
+  expect(page.get('.show input').element.value).toBe('0.69')
+  expect(page.get('.show iframe').element.style.width).toBe('1240px')
+  expect(page.get('.show .view-controls a').attributes('href')).toBe('https://minidesk.online')
+  await page.get('.show input').setValue('0.95')
+  await page.findAll('.show .work button')[2].trigger('click')
+  const loom = page.get('.show iframe').element
+  await visit('museum')
+  await visit('window')
+  expect(page.get('.show iframe').element).toBe(radio)
+  expect(page.get('.show input').element.value).toBe('0.69')
+  await visit('studio')
+  expect(page.get('.show iframe').element).toBe(loom)
+  expect(page.get('.show input').element.value).toBe('0.95')
+  page.unmount()
+  const refresh = mount(App)
+  await nextTick()
+  expect(refresh.get('.show iframe').attributes('src')).toContain('/loom/')
+  expect(refresh.get('.show input').element.value).toBe('0.95')
+})
+
+it('attenuates radio with distance from City Window without falling silent', () => {
+  const local = station('window')
+  expect(radioGain(local)).toBe(1)
+  expect(radioGain(station('unfinished'))).toBeGreaterThan(radioGain(station('lab')))
+  for (const id of [...wings, undefined]) {
+    if (id === 'window') continue
+    expect(radioGain(station(id))).toBeGreaterThan(0)
+    expect(radioGain(station(id))).toBeLessThan(0.35)
+  }
 })

@@ -14,7 +14,7 @@
 }
 #xjn-muse.loading-model :is(.model, .architecture, .framed, .sketches),
 #xjn-muse.has-world :is(.model img, .wings, .architecture),
-#xjn-muse.has-world:has(.single-game) .world {
+#xjn-muse.has-world:has(.show .single-game) .world {
   visibility: hidden;
 }
 #xjn-muse.has-world .door {
@@ -53,7 +53,7 @@
   border: none;
   box-shadow: none;
 }
-#xjn-muse.has-world .framed img {
+#xjn-muse.has-world .framed .plate {
   opacity: 0;
   height: 100%;
 }
@@ -71,7 +71,8 @@
     .special-title,
     .framed,
     .site-plan,
-    .comparison
+    .comparison,
+    .view-controls
   ) {
   opacity: 0;
   visibility: hidden;
