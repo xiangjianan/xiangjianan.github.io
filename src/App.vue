@@ -155,7 +155,6 @@ const next = computed(() => galleries[(galleries.indexOf(room.value) + 1) % gall
       <section
         v-for="{ gallery, works } in visited"
         :key="gallery.id"
-        v-show="gallery.id === room?.id"
         :class="{ show: gallery.id === room?.id }"
         :data-room="gallery.id"
       >

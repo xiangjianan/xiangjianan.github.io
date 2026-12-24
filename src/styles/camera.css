@@ -115,3 +115,8 @@
     transparent
   );
 }
+/* Keep the old browsing contexts mounted, but switch layout in the same
+   patch as .show, before the camera measures its destination. */
+#xjn-muse section[data-room]:not(.show) {
+  display: none;
+}

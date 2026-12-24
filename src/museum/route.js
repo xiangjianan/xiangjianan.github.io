@@ -127,6 +127,7 @@ export function flight(start, end, incoming) {
     const u = start.lift ? 1 - (1 - t) ** 3 : end.lift ? smooth(t) : easeOut(t)
     const { x, y, z } = path.getPointAt(u)
     let yaw = mix(start.yaw, end.yaw, u)
+    // The route already climbs between floors. Keep the horizon level.
     let pitch = mix(start.pitch, end.pitch, u)
     let lens = mix(start.lens, end.lens, u)
     if (!overview && gap >= 5) {
@@ -134,7 +135,6 @@ export function flight(start, end, incoming) {
       const arc = 4 * u * (1 - u)
       lens += 0.36 * arc
       if (start.yaw === end.yaw) yaw -= 0.21 * arc * Math.sign((start.z - end.z) * start.x)
-      pitch += 0.09 * arc * Math.sign(end.y - start.y)
     } else if (overview && !(start.lift && end.lift)) {
       const low = start.lift ? end : start
       const far = start.lift ? start : end

@@ -4,6 +4,16 @@ import '../styles/camera.css'
 
 export function useMuseumCamera(museum, room, phase, arrive) {
   let world
+  // Hash navigation scrolls to the top before Vue patches the next room.
+  // Capture the old screen position while the previous layout is still intact.
+  let scrollOffset = 0
+  watch(
+    room,
+    () => {
+      scrollOffset = window.scrollY
+    },
+    { flush: 'sync' },
+  )
   const sound = roomSound()
   onBeforeUnmount(() => sound.connect(null))
   watch(
@@ -37,7 +47,7 @@ export function useMuseumCamera(museum, room, phase, arrive) {
     room,
     (next) => {
       if (!world) sound.setGain(next?.id === 'window' ? 1 : 0.15)
-      world?.move(next?.id)
+      world?.move(next?.id, scrollOffset)
       if (!museum.value?.classList.contains('travelling')) arrive()
     },
     { flush: 'post' },

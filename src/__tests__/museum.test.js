@@ -1,4 +1,4 @@
-import { alignGamePlates, projectFrame, sceneBounds } from '../museum/world'
+import { alignGamePlates, projectFrame, sceneBounds, flightBounds } from '../museum/world'
 import {
   Group,
   BoxGeometry,
@@ -527,4 +527,34 @@ it('attenuates radio with distance from City Window without falling silent', () 
     expect(radioGain(station(id))).toBeGreaterThan(0)
     expect(radioGain(station(id))).toBeLessThan(0.35)
   }
+})
+
+it('keeps the horizon level while travelling between floors', () => {
+  for (const from of wings)
+    for (const to of wings) {
+      if (from === to) continue
+      const { at } = flight(station(from), station(to))
+      for (const t of [0.1, 0.25, 0.5, 0.8]) expect(at(t).pitch).toBe(0)
+    }
+})
+
+it('keeps the screen centre continuous from a scrolled gallery to a taller room and back', () => {
+  const studio = { y: -85, top: 178, height: 562, approach: 0.95 }
+  const hall = { y: 0, top: 216, height: 792, approach: 0 }
+  const centre = (b) => b.y + b.top + b.height / 2
+  for (const [start, end] of [
+    [studio, hall],
+    [hall, studio],
+  ]) {
+    let last = centre(start)
+    const direction = Math.sign(centre(end) - last)
+    for (let i = 0; i <= 100; i++) {
+      const y = centre(flightBounds(start, end, i / 100, true))
+      expect((y - last) * direction).toBeGreaterThanOrEqual(0)
+      expect(Math.abs(y - last)).toBeLessThan(4)
+      last = y
+    }
+    expect(last).toBeCloseTo(centre(end))
+  }
+  expect(flightBounds(studio, studio, 1 - Math.sqrt(0.5), true).approach).toBeLessThan(0.04)
 })

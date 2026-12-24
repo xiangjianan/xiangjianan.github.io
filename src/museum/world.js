@@ -43,9 +43,15 @@ function lighting(scene) {
   }
 }
 
-function interpolate(start, end, t) {
+// All screen-space dimensions share the same clock. In particular, the
+// scroll offset must not finish before the height or the centre will drift.
+export function flightBounds(start, end, progress, betweenRooms) {
+  const u = easeOut(progress)
+  const t = betweenRooms ? T.MathUtils.smoothstep(progress, 0, 1) : u
   const result = {}
   for (const key in start) result[key] = T.MathUtils.lerp(start[key], end[key], t)
+  // Step toward the artwork only near its wall, not through the aisle piers.
+  if (betweenRooms) result.approach = start.approach * (1 - u) ** 6 + end.approach * u ** 6
   return result
 }
 
@@ -215,14 +221,15 @@ export function createWorld(root, initial, phase = 0, setGain) {
       root.dispatchEvent(new Event('arrived'))
     }
   }
-  function move(next) {
+  function move(next, scrollOffset = 0) {
     const origin = pose,
       destination = station(next)
     id = next
     if (context.isContextLost()) return
     if (reduced.matches) return settle()
-    const start = rect,
+    const start = { ...rect, y: rect.y - scrollOffset },
       end = measure()
+    rect = start
     cancelAnimationFrame(frame)
     root.classList.add('travelling')
     // Limit overdraw on retina screens during travel. Hold the same buffer
@@ -240,13 +247,13 @@ export function createWorld(root, initial, phase = 0, setGain) {
     const { at, duration, progress } = flight(origin, destination, frame ? velocity : null)
     const initialOpacity = plateOpacity,
       finalOpacity = targetOpacity()
-    let time = departing ? null : performance.now()
+    let time = frame ? performance.now() : null
     let lastTime = time
     function step(now) {
       if (time === null) time = lastTime = now
       const t = Math.max(0, now - time) / duration
       if (t >= 1 || reduced.matches) return settle()
-      rect = interpolate(start, end, easeOut(progress(t)))
+      rect = flightBounds(start, end, progress(t), !origin.lift && !destination.lift)
       if (initialOpacity !== finalOpacity) {
         const fade =
           finalOpacity === 0
