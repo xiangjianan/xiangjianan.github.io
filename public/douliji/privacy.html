@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>兜里记 · Snap Ledger · 隐私政策 / Privacy</title><link rel="stylesheet" href="style.css"></head>
+<body><nav><strong>兜里记 · Snap Ledger</strong><a href="#en">English</a><a href="index.html">应用支持 / Support</a></nav>
+<main><header><h1>隐私政策</h1>
+<p><a href="index.html">技术支持 / Support</a></p>
+<p>兜里记 · Snap Ledger</p>
+</header>
+<section><h2>兜里记如何处理你的数据</h2>
+<h3>账目和密钥</h3>
+<p>无需注册兜里记账号即可手动记录人民币收支。金额、分类、日期、备注、快捷记账时间和导入字段保存在本机受系统文件保护的账本中，不参与系统备份。偏好及识图和语音的同意状态保存在应用偏好设置中。没有自建账本服务器、广告追踪或分析 SDK。可选 DeepSeek API 密钥存入本机钥匙串，设备解锁时可用，不通过 iCloud 钥匙串同步。保存密钥不会发起验证。</p>
+<h3>主屏幕小组件</h3>
+<p>每月预算保存在应用偏好设置中。兜里记在本机专用共享缓存中保存支出汇总、日期、时区、笔数和预算，供小组件读取。小组件不会读取完整账本、备注、截图或密钥，也不发起识图请求。金额可能显示在主屏幕或系统小组件界面。可以移除小组件，在设置中清空预算。系统刷新前可能暂时显示之前的金额。</p>
+<h3>选图、相册和快捷指令</h3>
+<p>系统选图器只向应用提供选中的图片。可选的前台截图导入申请相册读取权限，只在回到空闲主界面时尝试读取上次检查后、近三分钟内可访问的最新本机截图。它不会持续监听，找到后只预览，点识别按钮才会发送。快捷指令接收用户传入的图片。普通系统截屏不会自动触发本应用。</p>
+<h3>可选的第三方 AI 识图</h3>
+<p>默认关闭。同意并启用后，主动选图、使用截图或分享快捷指令、点识别或重试时会直接发送整张图片，不再逐次询问。前台自动导入只在本机预览。应用将整张截图重新编码为 JPEG，连同固定的提取指令通过 HTTPS 直接发送至 DeepSeek 开放平台（api.deepseek.com，deepseek-flash）。请在选图或运行快捷指令前遮挡敏感信息。取消记账无法撤回已发送的图片。使用你的 API 密钥鉴权，平台可接收 IP 等网络信息，并可将请求关联到你的平台账号，按其计费规则可能产生费用。应用不会额外附带已有账本、备注库或其他照片。没有本机 OCR 或静默识图回退。</p>
+<h3>可选的语音记账</h3>
+<p>语音默认关闭，需单独同意并授权麦克风。录音仅在前台进行，最长 30 秒，可能含本人及周围人的声音和财务信息。请勿录入他人对话或敏感信息。轻点开始后再次轻点，或按住说话后松开，会将整段录音通过 HTTPS 发送到 DeepSeek 开放平台转写，再将转写和分类规则发给 deepseek-flash 提取账目。两步使用本机保存的同一密钥，可能分别按音频时长和模型用量计费。录音临时文件受系统文件保护，结束或取消时清理。录音时可上滑取消，已发送的请求无法撤回。识别出明确的一笔收支后自动保存。转写前 120 字默认作为可编辑备注，也会随 Excel 导出。可在详情修改或删除。</p>
+<h3>哪些信息会被发送</h3>
+<p>图片中的交易、金额、商户、姓名、账户和其他可见信息均可能传出。请仅使用有权处理且已遮挡敏感内容的图片，避免提交他人信息、未成年人信息、卡号或凭据。屏幕包含敏感信息时不要直接运行快捷指令。可关闭 AI 改用手填。请在启用前核对所在地区和 API 账号适用的条款。地区或账号不支持时，请使用手动记账。</p>
+<h3>第三方服务与地区限制</h3>
+<p>兜里记使用你自己的 DeepSeek 开放平台账号调用识图、语音转写和文字提取接口。App 可下载不代表这些服务在当地可用。开放平台英文服务条款第 1.4 节说明地区差异，第 5.5 节说明其通用隐私政策不涵盖下游应用的终端用户数据处理。兜里记尚未核实各地区请求的处理地点、跨境传输情况、留存期限或是否用于训练。如有疑问，请先向服务方核实或改用手填。关闭功能或删除本机数据不能撤回已发送的请求。</p>
+<h3>识别结果和本机副本</h3>
+<p>应用内图片识别结果可核对后保存。快捷指令识别成功会直接保存一笔，可能误判或重复，建议在账本中复核。默认将快捷指令传入的原图随成功保存的账目保留在本机，包括识别失败后手填保存的账目。图片可能含敏感信息和元数据，受系统文件保护，不参与系统备份或 Excel 导出。可在设置中关闭“保留快捷记账原图”，仅影响新记录。详情中可单独删除原图，删除账目也会删除关联原图。查看原图不触发识别。应用内选图和前台预览不会留存图片，应用不保存识别服务的原始响应。回执可显示分类与金额，可能出现在锁屏、通知中心或快捷指令界面。可在系统设置中调整通知显示。原图、快捷指令和导出文件可能另有副本。Excel 包含明文财务数据，选择第三方存储位置时由该服务处理。</p>
+<h3>你的选择</h3>
+<p>随时在应用设置关闭语音记账或 AI 识图、删除本机密钥或关闭前台导入。要使密钥彻底失效，请在 DeepSeek 侧撤销。可在系统设置撤销麦克风、相册和通知权限。在账本中可查看、修改、删除账目，或导出副本。账目保留到你删除或卸载应用为止，删除无法撤销。卸载前请按需导出并单独删除密钥。清理导出文件和照片需到其保存位置操作。</p>
+<h3>联系与更新</h3>
+<p>如有隐私问题或需要协助，请使用本应用 App Store 产品页的“App 支持”渠道。请不要提供 API 密钥、原始截图或完整账本。重大变更会更新说明，涉及新的识图同意范围时会重新征求同意。</p>
+<p><a href="https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html">DeepSeek 开放平台服务条款（英文）</a></p>
+<p>运营方 Jianan Xiang · 隐私联系 xiang9872@gmail.com · 生效日期 2026-12-30</p>
+<h3>技术支持与网站访问</h3>
+<p>如果你发来邮件，开发者会使用你的邮箱地址及邮件内容处理请求。请勿附带账单、录音、截图或密钥。需要删除支持邮件时，请联系 xiang9872@gmail.com。页面托管于 GitHub Pages，访问时托管方可能处理 IP 地址等网络信息。页面没有广告和分析脚本。</p>
+</section>
+<section id="en" lang="en"><h2>Privacy policy</h2>
+<p>Operator Jianan Xiang · Contact xiang9872@gmail.com · Effective 2026-12-30</p>
+<h3>Ledger and key</h3>
+<p>Manual CNY bookkeeping needs no app account. Amounts, categories, dates, notes, shortcut save times and imported fields are in a protected local file excluded from system backup. Preferences and consent are stored in app settings. We operate no ledger server and include no advertising trackers or analytics SDKs. The optional DeepSeek API key stays in the device-only Keychain, available while unlocked. It is not synced through iCloud Keychain or verified online on save.</p>
+<h3>Home Screen widget</h3>
+<p>Your monthly limit is stored in app preferences. A protected local group cache holds spending totals, dates, time zone, counts and budget information for the widget. The widget cannot read the full ledger, notes, images or key and does not request image recognition. Amounts may appear on widget surfaces and may remain visible until the system refreshes. Remove the widget or clear the budget in settings as needed.</p>
+<h3>Images</h3>
+<p>The picker only provides chosen images. Optional foreground import asks for photo access. On return to the idle main screen, it looks for the latest accessible local screenshot since the last check within three minutes. This is a preview only. Tap recognition to send it if enabled. The shortcut receives an image you pass to it. There is no continuous monitoring or automatic trigger for ordinary screenshots.</p>
+<h3>Optional voice entry</h3>
+<p>Voice entry is off by default and requires separate consent and microphone permission. Only record your own voice. When you tap again or release after holding the microphone or ＋, the full recording (up to 30 seconds) goes to DeepSeek for transcription. The transcript and category rules then go to deepseek-flash for extraction. Both requests use your API key and may incur separate charges. Temporary protected recordings are removed on completion or cancellation. Cancel before sending to prevent upload. A single recognized transaction is saved automatically with up to 120 characters of transcript in its editable note, included in Excel exports. Turn off voice entry in settings or revoke microphone access in iOS.</p>
+<h3>Optional image recognition</h3>
+<p>Off by default. Once enabled, picking an image, running an image shortcut, tapping recognition or retrying sends the image without another prompt. Foreground previews stay local until you tap recognition. The entire image is re-encoded as JPEG and sent, with fixed extraction instructions, directly over HTTPS to the DeepSeek Open Platform (api.deepseek.com, deepseek-flash). Your key authenticates requests. The provider may see network information such as IP address, associate requests with your account and charge for usage. No existing ledger, notes library or other images are attached. There is no on-device OCR.</p>
+<p>All visible information may leave the device. Only use images you may lawfully process. Redact sensitive details such as names, accounts, card numbers, third-party information, children's information and credentials. Avoid the shortcut on sensitive screens. Use manual entry instead. Check applicable terms and regional restrictions.</p>
+<p>Snap Ledger uses your own DeepSeek API account for image recognition, transcription and text extraction. App availability does not guarantee API availability. See sections 1.4 and 5.5 of the <a href="https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html">DeepSeek Open Platform Terms of Service</a>. The general DeepSeek privacy policy does not cover downstream apps’ processing of end-user data. We have not verified where these requests are processed, any international transfers, retention periods or training use for each region. Check with the provider or use manual entry. Disabling AI or deleting local data cannot recall requests.</p>
+<h3>Records and copies</h3>
+<p>Review in-app suggestions before saving. A successful AI shortcut saves one entry directly. Check the ledger for errors and duplicates. By default, a saved shortcut entry retains the supplied original image locally, including after manual fallback. It may contain sensitive information and metadata. It uses system file protection and is excluded from backups and Excel. Disable 保留快捷记账原图 in Settings for future entries. Delete the image in details or delete its entry to remove both. Viewing a stored image does not trigger recognition. The app does not retain images from in-app selection or foreground previews, or raw AI responses. Amounts and categories may appear on the lock screen, in notifications or Shortcuts. Photos, Shortcuts and exports may retain separate copies. Excel files contain unencrypted financial data. Any chosen third-party storage provider handles those files.</p>
+<h3>Controls and requests</h3>
+<p>Disable AI or foreground import and delete the local key in app settings. Revoke the key at DeepSeek to invalidate it. Revoke photo and notification permissions in system settings. You can inspect, edit, export or delete entries. They remain until deleted or the app is removed. Deletion is irreversible. Export as needed and delete the key separately before uninstalling. Remove photos and exports separately.</p>
+<p>Contact xiang9872@gmail.com for help or privacy requests. Do not send keys, original images or ledgers. We will update this notice for material changes and seek fresh permission if the scope of AI sharing changes.</p>
+<h3>Support and website visits</h3>
+<p>If you email the developer, your address and message are used to handle the request. Please omit receipts, recordings, screenshots and keys. Contact the address above to request deletion of support emails. GitHub Pages hosts this site and may process network information such as your IP address. These pages have no advertising or analytics scripts.</p>
+</section></main>
+<footer><a href="index.html">应用支持 / Support</a></footer></body></html>
