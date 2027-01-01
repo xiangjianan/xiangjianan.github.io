@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f8f1">
+<meta name="description" content="调节大米售价、礼盒运费和出米率，对比同一批稻子直接出售与磨成大米出售的到手金额。">
+<title>稻米收益计算器 · 卖稻还是卖米</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c5541'/%3E%3Cellipse cx='16' cy='16' rx='5' ry='12' fill='%23ffdf91' transform='rotate(38 16 16)'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#192f26;--sub:#5c6c60;--green:#196246;--line:#e1e6dc;--gold:#c49a4a;--paper:#f8f8f1;--card:#fffffc;--soft:#eef4ea;--negative:#a24428}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;font-variant-numeric:tabular-nums}button,summary{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:0;padding:0;min-height:40px;white-space:nowrap}button:active{transform:translateY(1px)}button:hover{color:var(--green)}:focus-visible{outline:3px solid #87b897;outline-offset:3px}svg{display:block}h1,h2,p{margin:0}
+main{width:min(1064px,92%);margin:auto;padding:clamp(18px,3.5vw,44px) 0 32px}
+.row,header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{margin-bottom:22px}h1{display:flex;align-items:center;gap:12px;font-size:24px;line-height:1.25;letter-spacing:.03em;font-weight:700}
+.logo{width:42px;height:42px}.icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#share{border-radius:24px;padding:0 17px;border:1px solid #d8dfd3;background:var(--card);font-size:14px}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:#174c3b;color:#fffdf2;padding:30px 36px;display:flex;flex-direction:column;align-items:start;justify-content:center;min-height:209px}
+.land{position:absolute;right:0;bottom:0;width:70%;height:100%;z-index:-2}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#174c3b 31%,rgba(23,76,59,.87) 37%,transparent 66%);z-index:-1}
+.hero .label{font-weight:500;letter-spacing:.07em;color:#edf4e2}
+.amount{display:flex;gap:10px;align-items:baseline;font-size:18px;margin:3px 0 8px}
+#margin{font-weight:600;letter-spacing:-.045em;font-size:clamp(54px,6vw,72px);line-height:1.14;color:#ffdf99}
+#equation{color:#eef3dd;font-size:14px}
+.panels{display:grid;grid-template-columns: .93fr 1.17fr;gap:20px;margin:20px 0 16px}
+.panel{padding:24px 28px;background:var(--card);border-radius:22px;border:1px solid var(--line);min-width:0;box-shadow:0 4px 12px #183b2403}
+h2{font-size:19px;letter-spacing:.02em;line-height:1.5}
+.head{min-height:40px;margin-bottom:14px}
+small,.sub,#reset,.unit{font-size:13px;color:var(--sub);font-weight:400}
+#reset:hover{color:var(--green)}
+.control{margin-bottom:19px}
+.control label,.mass label{font-weight:500}
+output{font-size:20px;font-weight:650;color:var(--green)}
+.unit{margin-left:5px}
+input[type=range]{--progress:50%;appearance:none;-webkit-appearance:none;display:block;width:100%;height:36px;padding:0;margin:0;border:0;background:transparent;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:10px;background:linear-gradient(to right,var(--green) var(--progress),#e6ebe2 var(--progress))}
+input[type=range]::-moz-range-track{height:6px;border-radius:10px;background:linear-gradient(to right,var(--green) var(--progress),#e6ebe2 var(--progress))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-8px;border:3px solid var(--green);border-radius:50%;background:white;box-shadow:0 1px 4px #214c3030}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid var(--green);border-radius:50%;background:white;box-shadow:0 1px 4px #214c3030}
+input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 6px #1f674418}
+.ends{font-size:12px;color:var(--sub);margin-top:-3px}
+.mass{border-top:1px solid var(--line);padding-top:18px}
+.field{display:inline-flex;align-items:center;gap:8px;background:#fafbf6;border:1px solid #d6ded1;border-radius:10px;padding:0 12px;height:42px;color:var(--sub);font-size:14px}
+.field:focus-within{border-color:var(--green);box-shadow:0 0 0 2px #19624615}
+.field input{background:none;border:none;outline:none;text-align:right;min-width:0;width:8ch;font-size:16px;font-weight:600;color:var(--ink);appearance:textfield;-moz-appearance:textfield}
+.field input::-webkit-inner-spin-button,.field input::-webkit-outer-spin-button{-webkit-appearance:none}
+#error{color:var(--negative);font-size:13px;margin-top:10px}
+.results{display:flex;flex-direction:column}.results .head{flex-wrap:wrap;gap:4px 12px}
+.chart{display:grid;gap:19px;flex:1;margin:3px 0 20px}
+.bar-label{display:flex;align-items:baseline;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;margin-bottom:8px}
+.bar-label strong{font-size:19px;font-weight:600}
+.bar-label small{margin-left:9px;white-space:nowrap}
+.track{height:13px;border-radius:5px;background:#f1f2eb;overflow:hidden}
+.bar{height:100%;background:var(--gold);border-radius:inherit;transition:width .15s ease-out}
+.rice .bar{background:var(--green)}.rice strong{color:var(--green)}.rice .track{background:#eaf0e8}
+.bill{margin-top:7px;overflow-wrap:anywhere}
+.delta{border-radius:14px;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:15px 0;gap:0}
+.delta>div{min-width:0;padding:0 clamp(12px,1.5vw,22px)}.delta>div+div{border-left:1px solid #d2decc}
+.delta b{display:block;font-size:clamp(18px,1.6vw,22px);color:var(--green);margin:3px 0;overflow-wrap:anywhere;line-height:1.35}
+.delta b.less{color:var(--negative)}.delta small{display:block;font-size:12px}
+details{color:var(--sub);font-size:14px;padding:0 4px}summary{width:fit-content;padding:9px 0;color:#43594b}details p{margin:8px 0}
+.edit{display:flex;flex-wrap:wrap;gap:14px 28px;margin:8px 0 15px}.edit label{display:flex;gap:10px;align-items:center}
+.edit input{width:5ch}
+dialog{max-width:min(92vw,480px);width:100%;border:none;border-radius:18px;color:var(--ink);padding:24px}dialog::backdrop{background:#0b30265e}dialog input{width:100%;padding:10px;margin:15px 0;border:1px solid var(--line);border-radius:8px;font-size:16px}dialog button{float:right;color:var(--green)}
+@media(max-width:880px){.panels{gap:14px;grid-template-columns: .9fr 1.1fr}.panel{padding:18px}.hero{padding:25px;min-height:180px}.delta>div{padding:0 11px}.land{width:69%}}
+@media(max-width:730px){
+main{width:min(94%,550px);padding-top:14px}header{margin:0 3px 14px}h1{font-size:20px;gap:8px}.logo{width:34px;height:34px}#share{min-height:38px;padding:0 12px;font-size:13px}
+.hero{min-height:150px;padding:18px 20px;border-radius:18px}.hero .label{font-size:14px}.amount{font-size:15px;margin:3px 0 7px;gap:7px}#margin{font-size:48px}#equation{font-size:13px}
+.land{width:92%;right:-12%}.hero:before{background:linear-gradient(90deg,#174c3b 20%,rgba(23,76,59,.72) 42%,transparent 76%),linear-gradient(0deg,#174c3b 0%,transparent 45%)}
+.panels{grid-template-columns:1fr;margin:13px 0 8px;gap:13px}.panel{padding:15px 18px 18px;border-radius:18px}.control{margin-bottom:11px}.head{margin-bottom:8px;min-height:33px}.mass{padding-top:12px}h2{font-size:17px}output{font-size:18px}.chart{gap:15px;margin:6px 0 15px}.bar-label strong{font-size:17px}.bar-label small{margin-left:6px;font-size:12px}.delta .sub{font-size:12px}.delta b{font-size:17px}.bill{font-size:12px}.delta small{font-size:11.5px}#reset{min-height:34px}
+}
+@media(max-width:380px){.panel{padding:12px}.hero{padding:16px}.delta>div{padding:0 8px}.delta b{font-size:16px}.results .head .sub{font-size:12px}#share{padding:0 9px}.row{gap:5px}.bar-label small{margin-left:4px}h1{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="13" fill="#1a5943"/><g fill="#ffe3a1"><ellipse cx="27.7" cy="10.5" rx="2.6" ry="5.2" transform="rotate(46 27.7 10.5)"/><ellipse cx="19" cy="13" rx="2.4" ry="5.2" transform="rotate(13 19 13)"/><ellipse cx="26" cy="19" rx="5.5" ry="2.4" transform="rotate(-14 26 19)"/><ellipse cx="13.6" cy="19" rx="2.4" ry="5" transform="rotate(-9 13.6 19)"/><ellipse cx="21" cy="25" rx="5.2" ry="2.4" transform="rotate(-5 21 25)"/></g><path d="M11 33Q15 22 27 11" fill="none" stroke="#ffe3a1" stroke-width="1.7" stroke-linecap="round"/></svg>稻米收益计算器</h1>
+<button id="share"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg><span id="shareText">复制链接</span></button>
+</header>
+<section class="hero" aria-label="每斤大米收益">
+<svg class="land" viewBox="0 0 700 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="sky" x2="1" y2=".45"><stop stop-color="#174c3b"/><stop offset=".66" stop-color="#507e64"/><stop offset="1" stop-color="#a3aa6b"/></linearGradient>
+ <linearGradient id="crop" x2=".85" y2=".15"><stop stop-color="#558359"/><stop offset="1" stop-color="#dfbd68"/></linearGradient>
+ <g id="grain" fill="currentColor" stroke="currentColor" stroke-linecap="round">
+ <path d="M0 0Q-9-38-50-47M-4-13Q-23-40-60-32M-12-25Q-33-40-64-17" fill="none" stroke-width="1.4"/>
+ <g stroke="none"><ellipse cx="-48" cy="-46" rx="8" ry="3" transform="rotate(12 -48 -46)"/><ellipse cx="-35" cy="-46" rx="8" ry="3" transform="rotate(32 -35 -46)"/><ellipse cx="-25" cy="-37" rx="8" ry="3" transform="rotate(30 -25 -37)"/><ellipse cx="-57" cy="-32" rx="9" ry="3" transform="rotate(-14 -57 -32)"/><ellipse cx="-41" cy="-33" rx="8" ry="3" transform="rotate(9 -41 -33)"/><ellipse cx="-61" cy="-18" rx="8" ry="3" transform="rotate(-32 -61 -18)"/><ellipse cx="-48" cy="-26" rx="7" ry="3" transform="rotate(-24 -48 -26)"/><ellipse cx="-32" cy="-26" rx="7" ry="3" transform="rotate(18 -32 -26)"/></g></g>
+ <g id="stalk"><path d="M10 175Q8 59-3-9M8 130Q-7 90-48 69M5 90Q6 57 38 32" fill="none" stroke="currentColor" stroke-width="2.5"/><use href="#grain"/><use href="#grain" transform="translate(1 20) rotate(-13) scale(.93)"/><use href="#grain" transform="translate(3 40) rotate(-24) scale(.78)"/><path fill="currentColor" d="M10 135Q-5 83-70 62Q-21 84 10 135M5 103Q11 55 50 17Q9 41 5 103"/></g>
+ <pattern id="rows" width="8" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-11)"><path d="M1 5l2-3" stroke="#ffedac" stroke-width="1.2" opacity=".45"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h700v220H0z"/>
+<circle cx="460" cy="83" r="49" fill="#ffdf96"/>
+<path d="M281 64h102m-66-6h43m124 8h110m-95 5h40M150 87h98" stroke="#f9efbe" stroke-width="2" opacity=".38" stroke-linecap="round"/>
+<path d="M0 107Q92 76 197 112T355 90Q370 77 401 90T477 98Q529 67 572 77Q631 80 700 46V220H0" fill="#85a279"/>
+<path d="M0 94Q148 124 211 89T356 109Q408 139 486 110T605 90Q657 108 700 79V220H0" fill="#467b5d"/>
+<path d="M0 103Q120 83 245 122T477 123Q580 84 700 110V220H0" fill="#236047"/>
+<path d="M0 134Q206 162 368 135Q487 115 700 111V220H0" fill="url(#crop)"/>
+<path d="M0 134Q206 162 368 135Q487 115 700 111V220H0" fill="url(#rows)"/>
+<path d="M570 117Q162 155 389 156T700 123V137Q536 165 364 163T570 117M700 158Q275 163 385 193Q448 212 700 169V188Q419 224 350 196T700 146" fill="#366943"/>
+<path d="M0 125Q196 126 309 171T515 220H0" fill="#21583e"/>
+<path d="M188 153Q239 155 326 197M246 173Q311 197 325 220M172 184L262 219" fill="none" stroke="#809953" stroke-width="5"/>
+<path d="M700 164Q510 192 428 220H700" fill="#164836"/>
+<g fill="none" stroke="#174d3b" stroke-width="2.2" stroke-linecap="round"><path d="M341 40q8-1 13 6q2-8 11-9m6-12q5 0 9 5q3-7 10-7m-4 28q5-1 8 4q3-6 9-6"/></g>
+<g color="#134a37"><use href="#stalk" transform="translate(646 103) rotate(-20)"/><use href="#stalk" transform="translate(710 92) rotate(14)"/><use href="#stalk" transform="translate(568 166) rotate(-25) scale(.8)"/></g>
+<g color="#ffe09a"><use href="#stalk" transform="translate(629 83) rotate(-12) scale(1.12)"/><use href="#stalk" transform="translate(576 142) rotate(-19) scale(.86)"/></g>
+<use href="#stalk" color="#e7af53" transform="translate(696 127) rotate(11)"/>
+</svg>
+<div class="label">每斤大米利润</div>
+<div class="amount"><strong id="margin">8.05</strong>元 / 斤</div>
+<p id="equation">售价 9.50 元 − 礼盒及运费 1.45 元</p>
+</section>
+<div class="panels">
+<section class="panel">
+<div class="row head"><h2>测算条件</h2><button id="reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>重置</button></div>
+<div class="control">
+<div class="row"><label for="price">大米售价</label><span><output id="priceVal" for="price">9.50</output><span class="unit">元/斤</span></span></div>
+<input type="range" id="price" min="8" max="15" step="0.05" value="9.5">
+<div class="row ends"><span>8 元</span><span>15 元</span></div>
+</div>
+<div class="control">
+<div class="row"><label for="cost">礼盒成本 <small>含运费</small></label><span><output id="costVal" for="cost">1.45</output><span class="unit">元/斤</span></span></div>
+<input type="range" id="cost" min="1" max="5" step="0.05" value="1.45">
+<div class="row ends"><span>1 元</span><span>5 元</span></div>
+</div>
+<div class="control">
+<div class="row"><label for="rate">出米率</label><output for="rate" id="rateVal">55%</output></div>
+<input type="range" id="rate" min="50" max="60" step="0.5" value="55">
+<div class="row ends"><span>50%</span><span>60%</span></div>
+</div>
+<div class="row mass"><label for="weight">稻子重量</label><div class="field"><input type="number" inputmode="numeric" id="weight" min="1" max="99999999" step="1" value="100" required>斤</div></div>
+<p id="error" role="alert" hidden></p>
+</section>
+<section class="panel results" aria-labelledby="comp">
+<div class="row head"><h2 id="comp">收益对比</h2><span class="sub" id="yield"></span></div>
+<div class="chart" aria-label="同一批稻子的三种到手金额">
+<div class="rice">
+<div class="bar-label"><span>磨米出售<small>已扣礼盒及运费</small></span><strong id="riceAmount"></strong></div>
+<div class="track" aria-hidden="true"><div class="bar" id="riceBar"></div></div>
+<div class="sub bill" id="bill"></div>
+</div>
+<div>
+<div class="bar-label"><span>正常年卖稻<small id="normalLabel"></small></span><strong id="normalAmount"></strong></div>
+<div class="track" aria-hidden="true"><div class="bar" id="normalBar"></div></div>
+</div>
+<div>
+<div class="bar-label"><span>洪水年卖稻<small id="floodLabel"></small></span><strong id="floodAmount"></strong></div>
+<div class="track" aria-hidden="true"><div class="bar" id="floodBar"></div></div>
+</div>
+</div>
+<div class="delta" aria-live="polite" aria-atomic="true">
+<div><div class="sub">卖米比正常年卖稻</div><b id="normalDiff"></b><small id="normalEven"></small></div>
+<div><div class="sub">卖米比洪水年卖稻</div><b id="floodDiff"></b><small id="floodEven"></small></div>
+</div>
+</section>
+</div>
+<details id="settings">
+<summary>调整稻价与查看计算方式</summary>
+<div class="edit">
+<label>正常年稻价<span class="field"><input id="normal" type="number" min="0" max="99" step="0.01" required inputmode="decimal" value="2.8">元/斤</span></label>
+<label>洪水年最高价<span class="field"><input id="flood" type="number" min="0" max="99" step="0.01" required inputmode="decimal" value="4">元/斤</span></label>
+</div>
+<p>每斤大米利润 = 大米售价 − 每斤礼盒及运费。稻糠、碎米抵扣加工费，不另计收入。</p>
+<p>卖米到手金额 = 稻子重量 × 出米率 × 每斤大米利润。直接卖稻到手金额 = 稻子重量 × 稻价。两种卖法都未扣除种植成本，按成品米全部售出计算。</p>
+<p>持平米价 = 稻价 ÷ 出米率 + 每斤礼盒及运费。大米实际售价高于这个价格时，卖米更划算。金额按未舍入的数值计算，显示时四舍五入。</p>
+</details>
+<noscript>请开启 JavaScript 以使用收益计算器。</noscript>
+</main>
+<dialog id="manual"><h2>分享当前测算</h2><input id="link" aria-label="当前测算链接" readonly><form method="dialog"><button>完成</button></form></dialog>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const keys=['price','cost','rate','weight','normal','flood'];
+const fields=keys.map(byId);
+const fmt=(value,places=2)=>value.toLocaleString('zh-CN',{maximumFractionDigits:places});
+const money=value=>fmt(value/100)+' 元';
+const cents=value=>Math.round(value*100);
+function calculate({price,cost,rate,weight,normal,flood}){
+  const milled=Math.round(weight*rate*10); // 千分之一斤
+  const margin=cents(price)-cents(cost);
+  const total=unit=>Math.round(milled*unit/1000);
+  const result={milled:milled/1000,margin,gross:total(cents(price)),expense:total(cents(cost)),rice:total(margin)};
+  for(const [key,value] of Object.entries({normal,flood})){
+    result[key]=weight*cents(value);
+    result[key+'Even']=Math.round(cents(value)*100/rate)+cents(cost);
+  }
+  return result;
+}
+function show(){
+  const invalid=fields.find(el=>!el.validity.valid);
+  byId('error').hidden=!invalid;
+  byId('share').disabled=!!invalid;
+  if(invalid){
+    byId('error').textContent=(invalid.id==='weight'?'请输入 1 至 99,999,999 之间的整数斤数。':'稻价需在 0 至 99 元之间，最多两位小数。')+'当前保留上次有效结果。';
+    return;
+  }
+  const values=Object.fromEntries(fields.map(f=>[f.id,f.valueAsNumber]));
+  const r=calculate(values);
+  for(const id of ['price','cost','rate']){
+    const el=byId(id), value=values[id],pct=(value-el.min)/(el.max-el.min)*100;
+    el.style.setProperty('--progress',pct+'%');
+    const label=id==='rate'?fmt(value)+'%':value.toFixed(2);
+    byId(id+'Val').textContent=label;
+    el.setAttribute('aria-valuetext',label+(id==='rate'?'':' 元每斤'));
+  }
+  byId('margin').textContent=(r.margin/100).toFixed(2);
+  byId('equation').textContent='售价 '+values.price.toFixed(2)+' 元 − 礼盒及运费 '+values.cost.toFixed(2)+' 元';
+  byId('yield').textContent=fmt(values.weight)+' 斤稻子出米 '+fmt(r.milled,3)+' 斤';
+  byId('bill').textContent='销售额 '+money(r.gross)+' − 礼盒及运费 '+money(r.expense);
+  const max=Math.max(r.rice,r.normal,r.flood);
+  for(const id of ['rice','normal','flood']){
+    byId(id+'Amount').textContent=money(r[id]);
+    byId(id+'Bar').style.width=r[id]/max*100+'%';
+    if(id==='rice')continue;
+    byId(id+'Label').textContent=(id==='flood'?'最高 ':'')+fmt(values[id])+' 元/斤';
+    const diff=r.rice-r[id],label=byId(id+'Diff');
+    label.textContent=diff===0?'收入持平':(diff>0?'多收 ':'少收 ')+money(Math.abs(diff));
+    label.classList.toggle('less',diff<0);
+    byId(id+'Even').textContent='持平米价约 '+(r[id+'Even']/100).toFixed(2)+' 元/斤';
+  }
+}
+const preset=new URLSearchParams(location.search);
+for(const el of fields){
+  const raw=preset.get(el.id);
+  if(raw!==null && /^\d{1,8}(\.\d{1,2})?$/.test(raw) && Number(raw)>=Number(el.min) && Number(raw)<=Number(el.max)){
+    el.value=raw;
+    if(!el.validity.valid)el.value=el.defaultValue;
+  }
+  el.addEventListener('input',show);
+}
+byId('reset').addEventListener('click',()=>{
+  fields.forEach(el=>el.value=el.defaultValue);
+  show();
+  if(location.protocol==='https:')history.replaceState(null,'',location.pathname);
+});
+let timer;
+byId('share').addEventListener('click',async()=>{
+  const url=new URL(location.href);
+  url.search='';url.hash='';
+  for(const f of fields)url.searchParams.set(f.id,f.value);
+  try{
+    await navigator.clipboard.writeText(url.href);
+    byId('shareText').textContent='已复制';
+    clearTimeout(timer);
+    timer=setTimeout(()=>byId('shareText').textContent='复制链接',1800);
+  }catch{
+    byId('link').value=url.href;
+    byId('manual').showModal();
+    byId('link').select();
+  }
+});
+show();
+</script>
+</body>
+</html>
