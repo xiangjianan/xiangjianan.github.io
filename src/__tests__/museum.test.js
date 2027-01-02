@@ -31,6 +31,7 @@ it('links all galleries to real projects, archived ideas or playable games', asy
   const wrapper = mount(App)
   expect(wrapper.findAll('.door')).toHaveLength(6)
   expect(wrapper.find('a[href="#field"]').exists()).toBe(false)
+  expect(wrapper.get('.intro .mono').text()).toBe('2021 — 2027')
   expect(wrapper.get('.cta').attributes('href')).toBe('#time-machine')
   for (const room of galleries) {
     history.replaceState(null, '', '#' + room.id)
