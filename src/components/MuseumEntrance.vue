@@ -27,7 +27,7 @@ const hovering = ref('')
 <template>
   <section class="lobby">
     <div class="intro">
-      <div class="mono"><i></i> 2021 — 2026</div>
+      <div class="mono"><i></i> 2021 — 2027</div>
       <h1 v-if="isChinese">好奇心<br />博物馆</h1>
       <h1 class="english" v-else>Museum <br />of <em>Curiosity</em></h1>
       <div class="subtitle">{{ t('好奇心博物馆', 'Museum of Curiosity') }}</div>
